@@ -988,9 +988,24 @@ function render(){
   " BDT · Wallet: "+(state.settings.walletLabel||"not set")+" (read-only)";
  bindView();
 }
+/* Admin Panel deep link: opening the page with #admin lands on the Admin
+   Panel after login/approval; navigating there sets the hash so the link
+   can be copied, and leaving clears it. Only the exact #admin fragment is
+   treated as a route, so Supabase auth fragments are left untouched. */
+function wantsAdmin(){return /^#\/?admin\/?$/.test(window.location.hash||"")}
+function applyAdminHash(){if(wantsAdmin())ui.view="admin"}
 function goto(view){ui.view=view;$("#sidebar").classList.remove("open");$("#scrim").classList.remove("open");
+ if(view==="admin"){if(!wantsAdmin())window.location.hash="admin"}
+ else if(wantsAdmin())
+  history.replaceState(null,"",window.location.pathname+window.location.search);
  render();window.scrollTo({top:0,behavior:"smooth"});
  if(view==="admin")loadAdminProfiles(false)}
+window.addEventListener("hashchange",function(){
+ /* While the login/approval screen is up, keep the hash untouched —
+    enterWithUser() honours #admin once the account is let in. */
+ if($("#authScreen").classList.contains("open"))return;
+ if(wantsAdmin()){if(ui.view!=="admin")goto("admin")}
+ else if(ui.view==="admin")goto("overview")});
 
 /* ============ modal CRUD ============ */
 function openSheet(html){$("#sheet").innerHTML=html;$("#overlay").classList.add("open");
@@ -1291,14 +1306,14 @@ function enterWithUser(user){
  enteringPromise=fetchProfile(user).then(function(profile){
   currentProfile=profile;
   if(isAdminUser()||(profile&&profile.status==="approved")){
-   hideAuth();render();
+   applyAdminHash();hideAuth();render();
    if(isAdminUser())loadAdminProfiles(false);
    return true}
   showStatusScreen(profile);
   return false}).catch(function(err){
   currentProfile=null;
   if(String(user.email||"").toLowerCase()===ADMIN_EMAIL){
-   hideAuth();render();loadAdminProfiles(false);return true}
+   applyAdminHash();hideAuth();render();loadAdminProfiles(false);return true}
   showStatusScreen(null);
   authError("We could not load your approval status ("+friendlyAuthError(err)+
    "). Tap “Check approval status” to try again.");
