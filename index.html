@@ -50,7 +50,7 @@ nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;p
 nav button svg{width:19px;height:19px;flex:none}
 nav button:hover{color:var(--text);background:var(--panel)}
 nav button.active{color:#fff;background:linear-gradient(120deg,rgba(47,123,255,.22),rgba(139,92,246,.22));border-color:var(--line)}
-.side-foot{margin-top:auto;font-size:.74rem;color:var(--faint);line-height:1.5;padding:0 6px}
+.side-foot{margin-top:14px;font-size:.74rem;color:var(--faint);line-height:1.5;padding:0 6px}
 main{padding:26px clamp(16px,3vw,38px) 70px;max-width:1440px;width:100%;margin:0 auto;min-width:0}
 .topbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:20px}
 .topbar h2{margin:0;font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.03em}
@@ -64,7 +64,7 @@ main{padding:26px clamp(16px,3vw,38px) 70px;max-width:1440px;width:100%;margin:0
 .btn.danger{color:var(--red);border-color:rgba(251,113,133,.4)}
 .btn.ghost{background:transparent}
 .btn.sm{padding:6px 12px;font-size:.82rem;border-radius:10px}
-select,input[type=text],input[type=number],input[type=date],input[type=url],input[type=search],textarea{
+select,input[type=text],input[type=number],input[type=date],input[type=url],input[type=search],input[type=email],input[type=password],textarea{
   background:rgba(5,8,18,.65);border:1px solid var(--line);color:var(--text);border-radius:11px;
   padding:9px 12px;font:inherit;font-size:.92rem;width:100%}
 select{width:auto}
@@ -165,6 +165,34 @@ label{font-size:.8rem;font-weight:700;color:var(--muted);display:block;margin-bo
 .view{display:none}.view.active{display:block;animation:fade .3s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* auth / login */
+.auth-screen{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+  padding:20px;overflow-y:auto;background:
+  radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.28),transparent 60%),
+  radial-gradient(800px 480px at -10% 0%,rgba(47,123,255,.24),transparent 60%),
+  linear-gradient(180deg,var(--bg2),var(--bg))}
+.auth-screen.open{display:flex}
+.auth-card{width:min(430px,100%);padding:32px 30px;border-radius:24px;background:rgba(11,17,36,.88)}
+.auth-brand{display:flex;gap:12px;align-items:center;margin-bottom:22px}
+.auth-brand h1{font-size:1.35rem;margin:0;letter-spacing:-.02em}
+.auth-brand h1 span{background:linear-gradient(90deg,var(--cyan),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.auth-brand p{margin:2px 0 0;font-size:.74rem;color:var(--muted);line-height:1.4}
+.auth-card h2{margin:0 0 6px;font-size:1.45rem;letter-spacing:-.02em}
+.auth-card .auth-sub{margin:0 0 20px;color:var(--muted);font-size:.92rem;line-height:1.55}
+.auth-card form{display:flex;flex-direction:column;gap:14px}
+.auth-card label{margin:0}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:74px}
+.pw-wrap button{position:absolute;right:5px;top:50%;transform:translateY(-50%);min-height:32px}
+.auth-error{display:none;margin:0;padding:11px 14px;border-radius:11px;font-size:.88rem;line-height:1.5;
+  color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.4)}
+.auth-error.show{display:block}
+.auth-submit{width:100%;justify-content:center;padding:13px 16px;font-size:.98rem;margin-top:2px}
+.auth-link{display:block;margin:16px auto 0;background:none;border:0;color:var(--cyan);font-weight:700;font-size:.9rem;padding:6px}
+.auth-note{margin:14px 0 0;text-align:center;line-height:1.55}
+.side-account{margin-top:auto;padding:14px 6px 0;border-top:1px solid var(--line)}
+.side-account .who{font-size:.82rem;font-weight:700;word-break:break-all}
+.side-account .btn{margin-top:10px;width:100%;justify-content:center}
 .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .price-row{display:grid;grid-template-columns:70px 1fr;gap:12px;align-items:center;margin-bottom:10px}
 footer{color:var(--faint);font-size:.8rem;text-align:center;padding:34px 10px 6px;line-height:1.6}
@@ -191,13 +219,44 @@ footer{color:var(--faint);font-size:.8rem;text-align:center;padding:34px 10px 6p
   .top-actions .btn{padding:8px 12px}
 }
 @media print{
-  .sidebar,.top-actions,.toolbar,.r-actions,.menu-btn{display:none!important}
+  .sidebar,.top-actions,.toolbar,.r-actions,.menu-btn,.auth-screen{display:none!important}
   body{background:#fff;color:#111}.shell{grid-template-columns:1fr}
   .card{box-shadow:none;border-color:#ddd;background:#fff}
 }
 </style>
 </head>
 <body>
+<div class="auth-screen open" id="authScreen" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-card card">
+    <div class="auth-brand">
+      <div class="logo" aria-hidden="true">R</div>
+      <div><h1>Replio<span>AI</span></h1><p>Track Every Earning.<br>Manage Every Opportunity.</p></div>
+    </div>
+    <h2 id="authTitle">Create your login</h2>
+    <p class="auth-sub" id="authSub">Set an email and password to lock this dashboard. Next time you open ReplioAI in this browser, you will log in with them.</p>
+    <form id="authForm" novalidate>
+      <div id="authEmailWrap">
+        <label for="authEmail">Email</label>
+        <input type="email" id="authEmail" autocomplete="email" placeholder="you@example.com">
+      </div>
+      <div id="authPwWrap">
+        <label for="authPassword">Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="authPassword" autocomplete="new-password" placeholder="At least 6 characters">
+          <button type="button" class="btn sm ghost" id="togglePw" aria-label="Show or hide password">Show</button>
+        </div>
+      </div>
+      <div id="authConfirmWrap">
+        <label for="authConfirm">Confirm password</label>
+        <input type="password" id="authConfirm" autocomplete="new-password" placeholder="Type the password again">
+      </div>
+      <p class="auth-error" id="authError" role="alert"></p>
+      <button type="submit" class="btn primary auth-submit" id="authSubmit">Create login &amp; open dashboard</button>
+    </form>
+    <button type="button" class="auth-link" id="authAlt" style="display:none">Forgot password?</button>
+    <p class="small muted auth-note">This login lock is stored only in this browser on this device — your password is saved as a salted hash, never as plain text.</p>
+  </div>
+</div>
 <div class="scrim" id="scrim"></div>
 <div class="shell">
   <aside class="sidebar" id="sidebar">
@@ -206,6 +265,11 @@ footer{color:var(--faint);font-size:.8rem;text-align:center;padding:34px 10px 6p
       <div><h1>Replio<span>AI</span></h1><p>Track Every Earning.<br>Manage Every Opportunity.</p></div>
     </div>
     <nav id="nav" aria-label="Sections"></nav>
+    <div class="side-account">
+      <div class="small muted">Signed in as</div>
+      <div class="who" id="sideEmail">—</div>
+      <button class="btn sm" id="sideLogout">Log out</button>
+    </div>
     <div class="side-foot">Read-only wallet label only — never enter a seed phrase or private key here.</div>
   </aside>
   <main>
@@ -783,7 +847,17 @@ function viewSettings(t){
  var priceRows=Object.keys(PRICE_SNAPSHOT.prices).map(function(sym){
   return '<div class="price-row"><strong>'+sym+'</strong><input type="number" step="any" min="0" data-price="'+sym+
    '" value="'+num(s.prices[sym])+'" aria-label="'+sym+' price in USD"></div>'}).join("");
+ var account=loadAccount();
  return '<div class="settings-grid">'+
+ '<div class="card"><h3 style="margin:0 0 4px">Login & account</h3>'+
+ '<p class="small muted" style="margin:0 0 16px">Signed in as <strong style="color:var(--text)">'+
+ esc(account?account.email:"—")+'</strong>. This login lock is stored only in this browser on this device.</p>'+
+ '<label>Current password</label><input type="password" id="setCurPw" autocomplete="current-password">'+
+ '<div style="height:12px"></div><label>New password</label><input type="password" id="setNewPw" autocomplete="new-password" placeholder="At least 6 characters">'+
+ '<div style="height:12px"></div><label>Confirm new password</label><input type="password" id="setNewPw2" autocomplete="new-password">'+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">'+
+ '<button class="btn primary" id="changePw">Change password</button>'+
+ '<button class="btn" id="settingsLogout">Log out</button></div></div>'+
  '<div class="card"><h3 style="margin:0 0 4px">Profile & wallet</h3>'+
  '<p class="small muted" style="margin:0 0 16px">Optional and read-only. Never enter a seed phrase or private key.</p>'+
  '<label>Your name</label><input type="text" id="setName" value="'+esc(s.name)+'">'+
@@ -984,6 +1058,18 @@ function bindView(){
   state.settings.walletAddress=$("#setWalletAddr").value.trim();
   state.settings.bdtRate=num($("#setRate").value)||state.settings.bdtRate;
   toast("Settings saved ✓");render()};
+ if($("#settingsLogout"))$("#settingsLogout").onclick=logout;
+ if($("#changePw"))$("#changePw").onclick=function(){
+  var account=loadAccount();if(!account){toast("No login found in this browser.");return}
+  var cur=$("#setCurPw").value,next=$("#setNewPw").value,next2=$("#setNewPw2").value;
+  if(next.length<6){toast("New password must be at least 6 characters.");return}
+  if(next!==next2){toast("New passwords do not match.");return}
+  hashPassword(cur,account.salt).then(function(hash){
+   if(hash!==account.hash){toast("Current password is incorrect.");return}
+   var salt=randomSalt();
+   hashPassword(next,salt).then(function(newHash){
+    saveAccount({email:account.email,salt:salt,hash:newHash,createdAt:account.createdAt});
+    toast("Password changed ✓");render()})})};
  if($("#savePrices"))$("#savePrices").onclick=function(){
   $$("[data-price]").forEach(function(inp){var sym=inp.dataset.price;
    state.settings.prices[sym]=num(inp.value);
@@ -1005,6 +1091,109 @@ function bindView(){
     toast("All records deleted");render()})};
 }
 
+/* ============ login (email + password, this browser only) ============ */
+var AUTH_KEY="replioai.account.v1",SESSION_KEY="replioai.session.v1";
+var memStore={};
+function storeGet(store,key){try{return window[store].getItem(key)}catch(e){return memStore[store+":"+key]||null}}
+function storeSet(store,key,val){try{window[store].setItem(key,val)}catch(e){memStore[store+":"+key]=val}}
+function storeDel(store,key){try{window[store].removeItem(key)}catch(e){delete memStore[store+":"+key]}}
+function loadAccount(){try{var a=JSON.parse(storeGet("localStorage",AUTH_KEY)||"null");
+ return a&&a.email&&a.salt&&a.hash?a:null}catch(e){return null}}
+function saveAccount(a){storeSet("localStorage",AUTH_KEY,JSON.stringify(a))}
+function randomSalt(){var out="";
+ try{var b=new Uint8Array(16);crypto.getRandomValues(b);
+  b.forEach(function(x){out+=x.toString(16).padStart(2,"0")});return out}catch(e){}
+ for(var i=0;i<32;i++)out+="0123456789abcdef"[Math.floor(Math.random()*16)];return out}
+function hashPassword(password,salt){
+ var text=salt+"::"+password;
+ if(window.crypto&&crypto.subtle&&window.TextEncoder){
+  return crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)).then(function(buf){
+   return Array.prototype.map.call(new Uint8Array(buf),function(x){
+    return x.toString(16).padStart(2,"0")}).join("")}).catch(function(){return fallbackHash(text)})}
+ return Promise.resolve(fallbackHash(text))}
+function fallbackHash(text){var h1=0x811c9dc5,h2=0x01000193,out="";
+ for(var round=0;round<2000;round++)for(var i=0;i<text.length;i++){
+  h1=Math.imul(h1^text.charCodeAt(i),0x01000193)>>>0;
+  h2=Math.imul(h2+text.charCodeAt(i)+round,0x85ebca6b)>>>0}
+ return (h1.toString(16).padStart(8,"0")+h2.toString(16).padStart(8,"0")).repeat(4)}
+var authMode="setup";
+function authError(msg){var e=$("#authError");e.textContent=msg||"";
+ e.classList.toggle("show",!!msg)}
+function setAuthMode(mode){authMode=mode;authError("");
+ var account=loadAccount();
+ $("#authPwWrap").style.display=mode==="reset"?"none":"";
+ $("#authConfirmWrap").style.display=mode==="setup"?"":"none";
+ $("#authAlt").style.display=mode==="setup"?"none":"";
+ if(mode==="setup"){
+  $("#authTitle").textContent="Create your login";
+  $("#authSub").textContent="Set an email and password to lock this dashboard. Next time you open ReplioAI in this browser, you will log in with them.";
+  $("#authSubmit").textContent="Create login & open dashboard";
+  $("#authPassword").autocomplete="new-password";
+ }else if(mode==="login"){
+  $("#authTitle").textContent="Welcome back";
+  $("#authSub").textContent="Log in with your email and password to open your dashboard.";
+  $("#authSubmit").textContent="Log in";
+  $("#authAlt").textContent="Forgot password?";
+  $("#authPassword").autocomplete="current-password";
+  if(account)$("#authEmail").value=account.email;
+ }else{
+  $("#authTitle").textContent="Reset this login";
+  $("#authSub").textContent="The login lock lives only in this browser, so it cannot be emailed back. Resetting removes the saved email and password from this browser and lets you create a new login. Your records in this tab are not deleted.";
+  $("#authSubmit").textContent="Remove lock & create a new login";
+  $("#authAlt").textContent="Back to login";
+ }
+ $("#authPassword").value="";$("#authConfirm").value="";
+ var first=mode==="reset"?$("#authSubmit"):($("#authEmail").value?$("#authPassword"):$("#authEmail"));
+ if(first)first.focus()}
+function showAuth(){var account=loadAccount();
+ $("#authScreen").classList.add("open");
+ setAuthMode(account?"login":"setup")}
+function hideAuth(){$("#authScreen").classList.remove("open");updateAccountUI()}
+function updateAccountUI(){var account=loadAccount();
+ $("#sideEmail").textContent=account?account.email:"—"}
+function validEmail(email){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)}
+function setupAuth(){
+ $("#togglePw").onclick=function(){var inp=$("#authPassword");
+  var show=inp.type==="password";inp.type=show?"text":"password";
+  this.textContent=show?"Hide":"Show";inp.focus()};
+ $("#authAlt").onclick=function(){setAuthMode(authMode==="reset"?"login":"reset")};
+ $("#authForm").onsubmit=function(e){e.preventDefault();authError("");
+  var email=$("#authEmail").value.trim().toLowerCase();
+  var password=$("#authPassword").value;
+  var btn=$("#authSubmit");btn.disabled=true;
+  function done(){btn.disabled=false}
+  if(authMode==="reset"){
+   storeDel("localStorage",AUTH_KEY);storeDel("sessionStorage",SESSION_KEY);
+   done();setAuthMode("setup");toast("Login lock removed — create a new login.");return}
+  if(!validEmail(email)){done();authError("Please enter a valid email address.");$("#authEmail").focus();return}
+  if(password.length<6){done();authError("Password must be at least 6 characters.");$("#authPassword").focus();return}
+  if(authMode==="setup"){
+   if(password!==$("#authConfirm").value){done();
+    authError("Passwords do not match. Type the same password in both boxes.");
+    $("#authConfirm").focus();return}
+   var salt=randomSalt();
+   hashPassword(password,salt).then(function(hash){
+    saveAccount({email:email,salt:salt,hash:hash,createdAt:new Date().toISOString()});
+    storeSet("sessionStorage",SESSION_KEY,email);
+    done();hideAuth();toast("Login created ✓ Welcome to ReplioAI")});
+   return}
+  var account=loadAccount();
+  if(!account){done();setAuthMode("setup");return}
+  hashPassword(password,account.salt).then(function(hash){
+   done();
+   if(email===account.email&&hash===account.hash){
+    storeSet("sessionStorage",SESSION_KEY,email);
+    hideAuth();toast("Welcome back ✓")}
+   else{authError("Email or password is incorrect. Please try again.");
+    $("#authPassword").value="";$("#authPassword").focus()}})};
+ var account=loadAccount();
+ if(account&&storeGet("sessionStorage",SESSION_KEY)===account.email)hideAuth();
+ else showAuth();
+ updateAccountUI()}
+function logout(){storeDel("sessionStorage",SESSION_KEY);
+ $("#sidebar").classList.remove("open");$("#scrim").classList.remove("open");
+ closeSheet();showAuth();toast("Logged out")}
+
 /* ============ init ============ */
 $("#nav").innerHTML=NAV.map(function(n){
  return '<button data-view="'+n[0]+'">'+icon(n[0])+"<span>"+n[1]+"</span></button>"}).join("");
@@ -1016,7 +1205,9 @@ $("#menuBtn").onclick=function(){$("#sidebar").classList.add("open");$("#scrim")
 $("#scrim").onclick=function(){$("#sidebar").classList.remove("open");$("#scrim").classList.remove("open")};
 $("#overlay").addEventListener("click",function(e){if(e.target===this)closeSheet()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()});
+$("#sideLogout").onclick=logout;
 render();
+setupAuth();
 </script>
 </body>
 </html>

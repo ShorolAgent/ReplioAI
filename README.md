@@ -22,6 +22,7 @@ This is a single self-contained `index.html` — no build step.
 
 ## Notes
 
+- First visit asks you to create an email + password login for that browser; later visits require it. The password is stored only in that browser as a salted SHA-256 hash — this locks the dashboard on your device, it is not server account authentication.
 - Records are stored in your browser; use Settings → JSON backup to move data between devices.
 - Crypto prices in this standalone copy are a dated snapshot editable in Settings. The live-price version runs separately.
 - Wallet connection is optional and read-only. Never enter a seed phrase or private key anywhere.
