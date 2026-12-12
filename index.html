@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>ReplioAI — Web3 Income &amp; Portfolio Tracker</title>
+<meta name="description" content="ReplioAI: Track Every Earning. Manage Every Opportunity. Airdrops, staking, NFTs, ambassador and X income, campaigns, expenses and analytics in one dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05070f; --bg2:#0a0f22; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.07);
+  --line:rgba(148,163,255,.16); --text:#eef1ff; --muted:#9aa6c7; --faint:#6b7699;
+  --blue:#2f7bff; --cyan:#22d3ee; --purple:#8b5cf6; --pink:#e879f9;
+  --green:#34d399; --red:#fb7185; --amber:#fbbf24;
+  --grad:linear-gradient(120deg,var(--blue),var(--purple));
+  --radius:18px; --shadow:0 18px 50px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:
+  radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.22),transparent 60%),
+  radial-gradient(800px 480px at -10% 0%,rgba(47,123,255,.18),transparent 60%),
+  linear-gradient(180deg,var(--bg2),var(--bg) 320px);
+  color:var(--text);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));min-height:100vh}
+button,[role=button],select,summary,input:not([type=checkbox],[type=radio]){min-height:36px}
+button{font:inherit;cursor:pointer}
+a{color:var(--cyan)}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.pos{color:var(--green)} .neg{color:var(--red)} .muted{color:var(--muted)} .small{font-size:.82rem}
+
+/* layout */
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.scrim{display:none}
+.sidebar{position:sticky;top:0;height:100vh;padding:22px 16px;border-right:1px solid var(--line);
+  background:rgba(6,9,20,.72);backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:18px;z-index:30}
+.brand{display:flex;gap:12px;align-items:center;padding:2px 6px}
+.logo{width:44px;height:44px;border-radius:13px;background:var(--grad);display:grid;place-items:center;
+  font-weight:800;font-size:1.25rem;color:#fff;box-shadow:0 10px 28px rgba(99,102,241,.45);flex:none}
+.brand h1{font-size:1.28rem;margin:0;letter-spacing:-.02em}
+.brand h1 span{background:linear-gradient(90deg,var(--cyan),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{margin:2px 0 0;font-size:.72rem;color:var(--muted);line-height:1.35}
+nav{display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 12px;border:1px solid transparent;
+  border-radius:12px;background:transparent;color:var(--muted);font-weight:600;font-size:.93rem;transition:.18s}
+nav button svg{width:19px;height:19px;flex:none}
+nav button:hover{color:var(--text);background:var(--panel)}
+nav button.active{color:#fff;background:linear-gradient(120deg,rgba(47,123,255,.22),rgba(139,92,246,.22));border-color:var(--line)}
+.side-foot{margin-top:auto;font-size:.74rem;color:var(--faint);line-height:1.5;padding:0 6px}
+main{padding:26px clamp(16px,3vw,38px) 70px;max-width:1440px;width:100%;margin:0 auto;min-width:0}
+.topbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.topbar h2{margin:0;font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.03em}
+.topbar .sub{color:var(--muted);margin:4px 0 0;font-size:.92rem}
+.top-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn.menu-btn{display:none}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;
+  padding:9px 16px;font-weight:700;font-size:.9rem;display:inline-flex;gap:8px;align-items:center;transition:.18s}
+.btn:hover{background:var(--panel2);transform:translateY(-1px)}
+.btn.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 10px 26px rgba(99,102,241,.4)}
+.btn.danger{color:var(--red);border-color:rgba(251,113,133,.4)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 12px;font-size:.82rem;border-radius:10px}
+select,input[type=text],input[type=number],input[type=date],input[type=url],input[type=search],textarea{
+  background:rgba(5,8,18,.65);border:1px solid var(--line);color:var(--text);border-radius:11px;
+  padding:9px 12px;font:inherit;font-size:.92rem;width:100%}
+select{width:auto}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(47,123,255,.55);outline-offset:1px}
+label{font-size:.8rem;font-weight:700;color:var(--muted);display:block;margin-bottom:6px}
+
+/* cards + stats */
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;
+  backdrop-filter:blur(12px);box-shadow:var(--shadow)}
+.stat{position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--grad);opacity:.85}
+.stat .k{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stat .v{font-size:clamp(1.45rem,2.6vw,2rem);font-weight:800;letter-spacing:-.03em;margin:8px 0 2px;word-break:break-word}
+.stat .d{font-size:.84rem;color:var(--muted)}
+.stat.hero{grid-column:span 2;background:linear-gradient(130deg,rgba(47,123,255,.2),rgba(139,92,246,.2)),var(--panel)}
+.stat.hero .v{font-size:clamp(2rem,4.5vw,3rem)}
+.section-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:26px 0 14px}
+.section-head h3{margin:0;font-size:1.15rem;letter-spacing:-.01em}
+.section-head p{margin:3px 0 0;color:var(--muted);font-size:.88rem}
+.ticker{display:flex;flex-wrap:wrap;gap:10px}
+.tick{flex:1 1 120px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tick .s{font-weight:800;font-size:.82rem;letter-spacing:.05em}
+.tick .p{font-family:"JetBrains Mono",monospace;font-weight:700;margin-top:3px}
+.tick .c{font-size:.78rem}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:.76rem;font-weight:700;
+  background:rgba(47,123,255,.16);color:#bcd6ff;border:1px solid rgba(47,123,255,.3);white-space:nowrap}
+.pill.green{background:rgba(52,211,153,.14);color:#a7f3d0;border-color:rgba(52,211,153,.35)}
+.pill.amber{background:rgba(251,191,36,.13);color:#fde68a;border-color:rgba(251,191,36,.35)}
+.pill.red{background:rgba(251,113,133,.13);color:#fecdd3;border-color:rgba(251,113,133,.35)}
+.pill.purple{background:rgba(139,92,246,.16);color:#ddd6fe;border-color:rgba(139,92,246,.4)}
+.pill.grey{background:rgba(148,163,184,.14);color:#cbd5e1;border-color:rgba(148,163,184,.3)}
+
+/* records */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.toolbar .grow{flex:1 1 200px}
+.records{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.record{display:flex;flex-direction:column;gap:12px}
+.record .r-head{display:flex;gap:12px;align-items:flex-start}
+.avatar{width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;
+  background:var(--grad);overflow:hidden;font-size:1.05rem}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.record h4{margin:0;font-size:1.02rem;letter-spacing:-.01em;word-break:break-word}
+.record .r-sub{color:var(--muted);font-size:.84rem;margin-top:2px;word-break:break-word}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;font-size:.88rem}
+.kv .k{color:var(--faint);font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.kv .val{font-weight:700;margin-top:1px;word-break:break-word}
+.r-actions{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}
+.empty .big{font-size:2rem;margin-bottom:8px}
+.empty h4{color:var(--text);margin:0 0 6px;font-size:1.05rem}
+.empty p{margin:0 auto 16px;max-width:420px;font-size:.9rem;line-height:1.55}
+
+/* charts */
+.chart-card{padding:20px}
+.chart-wrap{width:100%;overflow:hidden}
+.chart-wrap svg{width:100%;height:auto;display:block}
+.seg{display:inline-flex;background:rgba(5,8,18,.6);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--muted);font-weight:700;font-size:.84rem;padding:7px 14px;border-radius:9px;min-height:36px}
+.seg button.active{background:var(--grad);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;color:var(--muted);margin-top:10px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:-1px}
+.two{grid-template-columns:1fr 1fr}
+.three{grid-template-columns:repeat(3,1fr)}
+
+/* calendar */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.cal-dow{font-size:.72rem;font-weight:800;letter-spacing:.06em;color:var(--faint);text-align:center;text-transform:uppercase;padding:4px 0}
+.cal-day{min-height:74px;border:1px solid var(--line);border-radius:12px;padding:8px;background:rgba(255,255,255,.025);font-size:.82rem}
+.cal-day.out{opacity:.32}
+.cal-day.today{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.cal-day .n{font-weight:800}
+.cal-ev{display:block;margin-top:5px;font-size:.68rem;font-weight:700;line-height:1.3;padding:3px 6px;border-radius:6px;
+  background:rgba(139,92,246,.25);color:#e9d5ff;word-break:break-word}
+.event-row{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}
+.event-row:last-child{border-bottom:0}
+.event-date{flex:none;width:58px;text-align:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 4px}
+.event-date .d{font-size:1.2rem;font-weight:800;line-height:1}
+.event-date .m{font-size:.7rem;color:var(--muted);text-transform:uppercase;font-weight:700;margin-top:3px}
+
+/* modal / toast */
+.overlay{position:fixed;inset:0;background:rgba(2,4,10,.72);backdrop-filter:blur(6px);z-index:60;
+  display:none;align-items:flex-end;justify-content:center;padding:0}
+.overlay.open{display:flex}
+.sheet{background:#0b1124;border:1px solid var(--line);border-radius:22px 22px 0 0;width:min(680px,100%);
+  max-height:92vh;overflow-y:auto;padding:24px;box-shadow:var(--shadow)}
+@media(min-width:700px){.overlay{align-items:center;padding:24px}.sheet{border-radius:22px}}
+.sheet h3{margin:0 0 4px;font-size:1.25rem}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.form-grid .full{grid-column:1/-1}
+.sheet-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:#111a36;border:1px solid var(--line);color:var(--text);padding:13px 20px;border-radius:14px;font-weight:700;
+  box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;z-index:80;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.notice{border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.08);border-radius:14px;padding:14px 16px;font-size:.9rem;line-height:1.55}
+.view{display:none}.view.active{display:block;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.price-row{display:grid;grid-template-columns:70px 1fr;gap:12px;align-items:center;margin-bottom:10px}
+footer{color:var(--faint);font-size:.8rem;text-align:center;padding:34px 10px 6px;line-height:1.6}
+
+@media(max-width:1080px){.stats{grid-template-columns:repeat(2,1fr)}.two,.three{grid-template-columns:1fr}}
+@media(max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;width:min(300px,86vw);display:none;box-shadow:var(--shadow)}
+  .sidebar.open{display:flex}
+  .btn.menu-btn{display:inline-flex}
+  .scrim{position:fixed;inset:0;background:rgba(2,4,10,.6);z-index:25;display:none}
+  .scrim.open{display:block}
+  main{padding-top:18px}
+  .settings-grid{grid-template-columns:1fr}
+  .cal-day{min-height:56px;padding:6px}
+  .cal-ev{font-size:.6rem}
+}
+@media(max-width:560px){
+  .stats{grid-template-columns:1fr 1fr;gap:11px}
+  .stat{padding:15px}.stat.hero{grid-column:span 2}
+  .form-grid{grid-template-columns:1fr}
+  .records{grid-template-columns:1fr}
+  .card{padding:16px}
+  .top-actions .btn{padding:8px 12px}
+}
+@media print{
+  .sidebar,.top-actions,.toolbar,.r-actions,.menu-btn{display:none!important}
+  body{background:#fff;color:#111}.shell{grid-template-columns:1fr}
+  .card{box-shadow:none;border-color:#ddd;background:#fff}
+}
+</style>
+</head>
+<body>
+<div class="scrim" id="scrim"></div>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">R</div>
+      <div><h1>Replio<span>AI</span></h1><p>Track Every Earning.<br>Manage Every Opportunity.</p></div>
+    </div>
+    <nav id="nav" aria-label="Sections"></nav>
+    <div class="side-foot">Read-only wallet label only — never enter a seed phrase or private key here.</div>
+  </aside>
+  <main>
+    <div class="topbar">
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <button class="btn menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+        <div><h2 id="viewTitle">Overview</h2><p class="sub" id="viewSub"></p></div>
+      </div>
+      <div class="top-actions">
+        <div class="seg" id="currencySeg" role="group" aria-label="Currency">
+          <button data-cur="USD" class="active">USD $</button>
+          <button data-cur="BDT">BDT ৳</button>
+          <button data-cur="BOTH">Both</button>
+        </div>
+        <button class="btn primary" id="quickAdd">+ Add record</button>
+      </div>
+    </div>
+    <div id="app"></div>
+    <footer>ReplioAI — Your Entire Web3 Financial World, One Dashboard.<br>
+    <span id="footNote"></span></footer>
+  </main>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheet"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ============ helpers ============ */
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function num(v){var n=parseFloat(v);return isFinite(n)?n:0}
+function uid(){return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function todayISO(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function fmtDate(iso){if(!iso)return"—";var d=new Date(iso+"T00:00:00");if(isNaN(d))return esc(iso);
+  return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
+function daysUntil(iso){if(!iso)return null;var a=new Date(todayISO()+"T00:00:00"),b=new Date(iso+"T00:00:00");
+  return Math.round((b-a)/86400000)}
+function download(name,content,type){var blob=content instanceof Blob?content:new Blob([content],{type:type||"text/plain"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},400)}
+var toastTimer=null;
+function toast(msg){var t=$("#toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2800)}
+
+/* ============ state (seeded with known holdings, 13 Dec 2026) ============ */
+var PRICE_SNAPSHOT={asOf:"12 Dec 2026, 15:30 UTC",source:"CoinGecko market data",
+  prices:{BTC:48156,ETH:1473.54,BNB:452.46,SOL:57.96,XRP:0.785,DOGE:0.0479},
+  changes:{BTC:4.29,ETH:3.22,BNB:3.36,SOL:2.99,XRP:2.98,DOGE:3.53}};
+function seedState(){return {
+  settings:{name:"Shorol",walletLabel:"creators.ai",walletAddress:"0xD5D31355832716586638eC8C2BC05F4a93B32E99",
+    bdtRate:124.5,currency:"USD",prices:Object.assign({},PRICE_SNAPSHOT.prices)},
+  airdrops:[
+    {id:"seed-parus-drop",name:"PARUS — Guardian of the Currents",network:"BNB Chain (BSC)",website:"",investment:0,points:"Rare tier",
+     expectedReward:"60,000 PARUS (Season 1)",estimatedValue:0,receivedValue:0,status:"Unclaimed",
+     snapshotDate:"",tgeDate:"",claimDeadline:"2026-12-29",claimDate:"",
+     notes:"Season 1 claim not yet claimed; season ends 29 Dec 2026. No trading pair/price yet, so estimated value is $0 until a market opens."},
+    {id:"seed-arena-drop",name:"Agent Arena (ARENA)",network:"BNB Chain (BSC)",website:"https://agentarena.id",investment:0,points:"Seat #1831",
+     expectedReward:"250,000 ARENA (once per seat)",estimatedValue:0,receivedValue:0,status:"Unclaimed",
+     snapshotDate:"",tgeDate:"",claimDeadline:"",claimDate:"",
+     notes:"Claim costs an anti-Sybil fee of about 0.000232 BNB + gas — not gas-only. Not claimed yet; get a fresh preview before claiming."}
+  ],
+  staking:[
+    {id:"seed-bnb",platform:"Wallet balance (not staked)",token:"BNB",amount:0.011048008467260795,price:452.46,apy:0,
+     startDate:"2026-12-12",unstakeDate:"",lockPeriod:"—",accumulated:0,
+     notes:"creators.ai wallet on BSC. Tracked here so net worth includes it; edit the price in Settings or on this record."},
+    {id:"seed-agc",platform:"Wallet balance (not staked)",token:"AGC",amount:350000,price:0,apy:0,
+     startDate:"2026-12-12",unstakeDate:"",lockPeriod:"—",accumulated:0,
+     notes:"350,000 AGC held in the creators.ai wallet. No price set yet — add one when a market price is known."}
+  ],
+  nfts:[
+    {id:"seed-pxio",name:"PXIO Miner #2735 (Laborer)",image:"",marketplace:"PXIO Market",network:"BNB Chain (BSC)",
+     purchasePrice:0,floorPrice:5,sellingPrice:0,purchaseDate:"",sellingDate:"",status:"Listed",listingExpiry:"",
+     notes:"Listed 16 Nov 2026 at 5 USDT (seller receives 4 USDT). FIFO queue — about 42nd in line as of 8 Dec 2026, so the sale happens only after older Laborers sell."},
+    {id:"seed-suicune",name:"Suicune #5074",image:"",marketplace:"OpenSea",network:"Ethereum",
+     purchasePrice:0,floorPrice:46.29,sellingPrice:0,purchaseDate:"",sellingDate:"",status:"Unlisted",listingExpiry:"",
+     notes:"Floor price $46.29 as of 10 Nov 2026 — update it when you check the collection again."},
+    {id:"seed-parus-nft",name:"PARUS Guardian #1048 (Rare)",image:"",marketplace:"—",network:"BNB Chain (BSC)",
+     purchasePrice:0,floorPrice:0,sellingPrice:0,purchaseDate:"2026-11-19",sellingDate:"",status:"Unlisted",listingExpiry:"",
+     notes:"Free mint 19 Nov 2026, tier 2 Rare — earns 60,000 PARUS per season (see Airdrops)."},
+    {id:"seed-arena-seat",name:"Agent Arena Seat #1831",image:"",marketplace:"—",network:"BNB Chain (BSC)",
+     purchasePrice:0,floorPrice:0,sellingPrice:0,purchaseDate:"2026-11-05",sellingDate:"",status:"Unlisted",listingExpiry:"",
+     notes:"Seat minted 5 Nov 2026 (gas only). Unlocks the 250,000 ARENA claim tracked under Airdrops."}
+  ],
+  ambassador:[], xincome:[], campaigns:[], other:[], expenses:[]
+}}
+var state=seedState();
+var ui={view:"overview",chartRange:"monthly",search:{},filter:{},
+  analytics:{from:"",to:"",category:"All",project:""},calCursor:null};
+
+/* ============ money ============ */
+function money(usd,opts){opts=opts||{};var cur=state.settings.currency,rate=num(state.settings.bdtRate)||124.5;
+  function f(v,sym){var neg=v<0;v=Math.abs(v);
+    var s=v>=1000?v.toLocaleString("en-US",{maximumFractionDigits:0}):
+      v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+    return (neg?"−":"")+sym+s}
+  if(opts.usdOnly||cur==="USD")return f(usd,"$");
+  if(cur==="BDT")return f(usd*rate,"৳");
+  return f(usd,"$")+' <span class="muted" style="font-size:.78em">· '+f(usd*rate,"৳")+"</span>"}
+function moneyText(usd){var rate=num(state.settings.bdtRate)||124.5;
+  return "$"+usd.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+
+  " (৳"+(usd*rate).toLocaleString("en-US",{maximumFractionDigits:0})+")"}
+
+/* ============ collection config ============ */
+var ICONS={
+ overview:'<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>',
+ airdrops:'<path d="M12 3v10m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/>',
+ staking:'<path d="M12 3l8 5-8 5-8-5zM4 13l8 5 8-5"/>',
+ nfts:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9.5" cy="9.5" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/>',
+ ambassador:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.5a3.5 3.5 0 0 1 0 6M18.5 14.8c1.7.8 2.8 2.6 2.8 5.2"/>',
+ xincome:'<path d="M4 4l16 16M20 4L4 20"/>',
+ campaigns:'<path d="M4 20V9m0 0L12 4l8 5v11M9 20v-6h6v6"/>',
+ other:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M15 9.2c-.6-.8-1.7-1.2-3-1.2-1.8 0-3 .9-3 2.1 0 3 6 1.6 6 4 0 1.2-1.3 2-3 2-1.4 0-2.6-.5-3.2-1.4"/>',
+ expenses:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/>',
+ analytics:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'};
+function icon(name){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||"")+"</svg>"}
+
+var F=function(k,label,type,extra){var o={k:k,label:label,type:type||"text"};if(extra)for(var x in extra)o[x]=extra[x];return o};
+var COLLECTIONS={
+ airdrops:{title:"Airdrops",sub:"Every farming project, claim and expected reward in one place.",singular:"airdrop project",
+  titleKey:"name",subKeys:["network","status"],
+  fields:[F("name","Project name"),F("network","Blockchain / network"),F("website","Project website","url"),
+   F("investment","Investment / spending ($)","number"),F("points","Points / XP"),
+   F("expectedReward","Expected reward"),F("estimatedValue","Estimated value ($)","number"),
+   F("receivedValue","Received income ($)","number"),
+   F("status","Claim status","select",{options:["Farming","Pending","Snapshot taken","Unclaimed","Claimed","Completed","Missed"]}),
+   F("snapshotDate","Snapshot date","date"),F("tgeDate","TGE date","date"),
+   F("claimDeadline","Claim deadline","date"),F("claimDate","Claim / received date","date"),
+   F("notes","Notes","textarea",{full:true})]},
+ staking:{title:"Staking",sub:"Staked assets, APY and rewards across every platform.",singular:"staking position",
+  titleKey:"token",subKeys:["platform"],
+  fields:[F("platform","Platform name"),F("token","Token name"),F("amount","Staked amount","number"),
+   F("price","Current token price ($)","number"),F("apy","APY / APR (%)","number"),
+   F("accumulated","Accumulated rewards ($)","number"),F("startDate","Start date","date"),
+   F("unstakeDate","Unstaking / unlock date","date"),F("lockPeriod","Lock period"),
+   F("notes","Notes","textarea",{full:true})]},
+ nfts:{title:"NFTs",sub:"Purchases, floors, listings and sales — OpenSea, Magic Eden, Blur and beyond.",singular:"NFT",
+  titleKey:"name",subKeys:["marketplace","network"],
+  fields:[F("name","NFT collection / item name"),F("image","NFT image URL","url"),
+   F("marketplace","Marketplace","select",{options:["OpenSea","Magic Eden","Blur","PXIO Market","Tensor","Other","—"]}),
+   F("network","Blockchain"),F("purchasePrice","Purchase price ($)","number"),
+   F("floorPrice","Current floor / value ($)","number"),F("sellingPrice","Selling price ($)","number"),
+   F("purchaseDate","Purchase date","date"),F("sellingDate","Selling date","date"),
+   F("status","Status","select",{options:["Listed","Unlisted","Sold"]}),
+   F("listingExpiry","Listing expiration","date"),F("notes","Notes","textarea",{full:true})]},
+ ambassador:{title:"Ambassador Income",sub:"Ambassador programs, creator partnerships and referral income.",singular:"ambassador program",
+  titleKey:"name",subKeys:["role","contractStatus"],
+  fields:[F("name","Project name"),F("role","Ambassador role"),
+   F("partnershipType","Partnership type","select",{options:["Ambassador","Creator partnership","Referral","KOL","Community","Other"]}),
+   F("monthlyPayment","Monthly payment ($)","number"),F("campaignPayment","Campaign payment ($)","number"),
+   F("referralRewards","Referral rewards ($)","number"),F("tokenRewards","Token rewards ($)","number"),
+   F("pendingPayment","Pending payment ($)","number"),F("receivedPayment","Received payment ($)","number"),
+   F("contractStatus","Contract status","select",{options:["Active","Pending","Completed","Expired","Paused"]}),
+   F("paymentDate","Payment date","date"),F("notes","Notes","textarea",{full:true})]},
+ xincome:{title:"X Income",sub:"Creator revenue, sponsored posts, brand deals and affiliate earnings from X.",singular:"X income entry",
+  titleKey:"name",subKeys:["type","status"],
+  fields:[F("name","Title / brand / campaign"),
+   F("type","Income type","select",{options:["X Creator Revenue","Monetization Income","Sponsored Post","Paid Partnership","Brand Collaboration","Affiliate Income","Referral Income","Campaign Earnings"]}),
+   F("amount","Amount ($)","number"),
+   F("status","Payment status","select",{options:["Completed","Pending"]}),
+   F("date","Date","date"),F("notes","Notes","textarea",{full:true})]},
+ campaigns:{title:"Campaigns",sub:"Active and upcoming Web3 campaigns, budgets and payouts.",singular:"campaign",
+  titleKey:"campaignName",subKeys:["name","status"],
+  fields:[F("name","Project name"),F("campaignName","Campaign name"),
+   F("budget","Campaign budget ($)","number"),F("expected","Expected earnings ($)","number"),
+   F("actual","Actual earnings ($)","number"),F("startDate","Start date","date"),F("endDate","End date","date"),
+   F("paymentStatus","Payment status","select",{options:["Unpaid","Partially paid","Paid"]}),
+   F("status","Campaign status","select",{options:["Upcoming","Active","Completed","Cancelled"]}),
+   F("notes","Notes","textarea",{full:true})]},
+ other:{title:"Other Income",sub:"Freelancing, consulting, marketing services, trading and DeFi rewards.",singular:"income entry",
+  titleKey:"name",subKeys:["category","status"],
+  fields:[F("name","Title / client / source"),
+   F("category","Category","select",{options:["Freelancing","Consulting","Marketing Services","Referral Programs","Trading Profits","DeFi Rewards","Other Web3 Income"]}),
+   F("amount","Amount ($)","number"),
+   F("status","Status","select",{options:["Received","Pending"]}),
+   F("date","Date","date"),F("notes","Notes","textarea",{full:true})]},
+ expenses:{title:"Expenses",sub:"Farming costs, gas, purchases and every investment — with ROI worked out for you.",singular:"expense",
+  titleKey:"name",subKeys:["category","kind"],
+  fields:[F("name","Title / project"),
+   F("category","Category","select",{options:["Airdrop Farming Costs","Gas Fees","NFT Purchases","Staking Deposits","Marketing Expenses","Subscription Fees","Trading Fees","Other Expenses"]}),
+   F("kind","Type","select",{options:["Expense","Investment"]}),
+   F("amount","Amount ($)","number"),F("date","Date","date"),
+   F("notes","Notes","textarea",{full:true})]}
+};
+var NAV=[["overview","Overview"],["airdrops","Airdrops"],["staking","Staking"],["nfts","NFTs"],
+ ["ambassador","Ambassador Income"],["xincome","X Income"],["campaigns","Campaigns"],["other","Other Income"],
+ ["expenses","Expenses"],["analytics","Analytics"],["calendar","Calendar"],["settings","Settings"]];
+
+/* ============ calculations ============ */
+function sum(arr,fn){return arr.reduce(function(a,r){return a+fn(r)},0)}
+function stakingValue(r){return num(r.amount)*num(r.price)}
+function totals(){
+ var t={};
+ t.staked=sum(state.staking,stakingValue);
+ t.stakingRewards=sum(state.staking,function(r){return num(r.accumulated)});
+ t.stakingMonthly=sum(state.staking,function(r){return stakingValue(r)*num(r.apy)/100/12});
+ t.nftValue=sum(state.nfts,function(r){return r.status==="Sold"?0:num(r.floorPrice)});
+ t.nftCost=sum(state.nfts,function(r){return num(r.purchasePrice)});
+ t.nftSales=sum(state.nfts,function(r){return r.status==="Sold"?num(r.sellingPrice):0});
+ t.nftRealized=sum(state.nfts,function(r){return r.status==="Sold"?num(r.sellingPrice)-num(r.purchasePrice):0});
+ t.nftUnrealized=sum(state.nfts,function(r){return r.status==="Sold"?0:num(r.floorPrice)-num(r.purchasePrice)});
+ t.airdropExpected=sum(state.airdrops,function(r){return num(r.estimatedValue)});
+ t.airdropReceived=sum(state.airdrops,function(r){return num(r.receivedValue)});
+ t.airdropUnclaimed=sum(state.airdrops,function(r){return r.status==="Unclaimed"?num(r.estimatedValue):0});
+ t.airdropInvested=sum(state.airdrops,function(r){return num(r.investment)});
+ t.ambReceived=sum(state.ambassador,function(r){return num(r.receivedPayment)});
+ t.ambPending=sum(state.ambassador,function(r){return num(r.pendingPayment)});
+ t.xReceived=sum(state.xincome,function(r){return r.status==="Completed"?num(r.amount):0});
+ t.xPending=sum(state.xincome,function(r){return r.status==="Pending"?num(r.amount):0});
+ t.campExpected=sum(state.campaigns,function(r){return num(r.expected)});
+ t.campActual=sum(state.campaigns,function(r){return r.paymentStatus==="Paid"?num(r.actual):0});
+ t.campPending=sum(state.campaigns,function(r){return r.paymentStatus!=="Paid"?Math.max(num(r.expected)-num(r.actual),0):0});
+ t.otherReceived=sum(state.other,function(r){return r.status==="Received"?num(r.amount):0});
+ t.otherPending=sum(state.other,function(r){return r.status==="Pending"?num(r.amount):0});
+ t.expenses=sum(state.expenses,function(r){return num(r.amount)});
+ t.investments=sum(state.expenses,function(r){return r.kind==="Investment"?num(r.amount):0});
+ t.pending=t.ambPending+t.xPending+t.campPending+t.otherPending;
+ t.lifetime=t.airdropReceived+t.ambReceived+t.xReceived+t.campActual+t.otherReceived+t.stakingRewards+t.nftRealized;
+ t.invested=t.investments+t.airdropInvested+t.nftCost;
+ t.pnl=t.lifetime-t.expenses;
+ t.roi=t.invested>0?t.pnl/t.invested*100:null;
+ t.netWorth=t.staked+t.nftValue+t.airdropUnclaimed+t.pending;
+ var now=new Date(),mk=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+ t.monthly=sum(incomeEvents(),function(e){return e.date&&e.date.slice(0,7)===mk?e.amount:0});
+ t.monthLabel=now.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+ return t;
+}
+function incomeEvents(){
+ var ev=[];
+ state.airdrops.forEach(function(r){if(num(r.receivedValue))ev.push({date:r.claimDate||r.tgeDate||"",amount:num(r.receivedValue),category:"Airdrops",project:r.name})});
+ state.staking.forEach(function(r){if(num(r.accumulated))ev.push({date:r.startDate||"",amount:num(r.accumulated),category:"Staking",project:r.token+" · "+r.platform})});
+ state.nfts.forEach(function(r){if(r.status==="Sold")ev.push({date:r.sellingDate||"",amount:num(r.sellingPrice)-num(r.purchasePrice),category:"NFT Profit",project:r.name})});
+ state.ambassador.forEach(function(r){if(num(r.receivedPayment))ev.push({date:r.paymentDate||"",amount:num(r.receivedPayment),category:"Ambassador",project:r.name})});
+ state.xincome.forEach(function(r){if(r.status==="Completed"&&num(r.amount))ev.push({date:r.date||"",amount:num(r.amount),category:"X Income",project:r.name})});
+ state.campaigns.forEach(function(r){if(r.paymentStatus==="Paid"&&num(r.actual))ev.push({date:r.endDate||r.startDate||"",amount:num(r.actual),category:"Campaigns",project:r.name})});
+ state.other.forEach(function(r){if(r.status==="Received"&&num(r.amount))ev.push({date:r.date||"",amount:num(r.amount),category:"Other Income",project:r.name})});
+ return ev;
+}
+function expenseEvents(){return state.expenses.map(function(r){
+ return {date:r.date||"",amount:num(r.amount),category:r.category,project:r.name}})}
+
+/* ============ charts (hand-authored SVG, zero baseline) ============ */
+var PALETTE=["#2f7bff","#8b5cf6","#22d3ee","#e879f9","#34d399","#fbbf24","#fb7185","#94a3b8"];
+function barChart(series,opts){opts=opts||{};
+ var W=720,H=opts.height||260,padL=8,padR=8,padT=26,padB=34;
+ var max=0,min=0;series.forEach(function(s){s.values.forEach(function(v){max=Math.max(max,v);min=Math.min(min,v)})});
+ if(max===0&&min===0)max=1;
+ var iw=W-padL-padR,ih=H-padT-padB,n=Math.max(series[0]?series[0].values.length:0,1);
+ var slot=iw/n,groupW=Math.min(slot*0.72,64),barW=groupW/series.length;
+ function y(v){return padT+ih*(max-v)/(max-min)}
+ var out='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+esc(opts.label||"Chart")+'">';
+ [0,0.5,1].forEach(function(f){var v=min+(max-min)*f,yy=y(v);
+  out+='<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+yy+'" y2="'+yy+'" stroke="rgba(148,163,255,.14)"/>'+
+   '<text x="'+padL+'" y="'+(yy-5)+'" fill="#6b7699" font-size="11">$'+Math.round(v).toLocaleString()+'</text>'});
+ var labels=opts.labels||[];
+ for(var i=0;i<n;i++){var gx=padL+slot*i+(slot-groupW)/2;
+  series.forEach(function(s,si){var v=s.values[i]||0,x=gx+barW*si;
+   var top=y(Math.max(v,0)),bot=y(Math.min(v,0)),h=Math.max(bot-top,v===0?0:2);
+   out+='<rect x="'+x.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+Math.max(barW-2,2).toFixed(1)+'" height="'+h.toFixed(1)+
+    '" rx="4" fill="'+s.color+'"><title>'+esc(s.name)+" · "+esc(labels[i]||"")+": $"+v.toLocaleString("en-US",{maximumFractionDigits:2})+"</title></rect>"});
+  if(labels[i]&&(n<=14||i%Math.ceil(n/12)===0))
+   out+='<text x="'+(padL+slot*i+slot/2)+'" y="'+(H-12)+'" fill="#9aa6c7" font-size="11" text-anchor="middle">'+esc(labels[i])+"</text>"}
+ out+='<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="rgba(148,163,255,.4)"/></svg>';
+ return '<div class="chart-wrap">'+out+"</div>"}
+function legend(items){return '<div class="legend">'+items.map(function(i){
+ return '<span><i style="background:'+i.color+'"></i>'+esc(i.name)+"</span>"}).join("")+"</div>"}
+function bucketize(events,range){
+ var now=new Date(),labels=[],keys=[];
+ function key(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+ if(range==="daily"){for(var i=13;i>=0;i--){var d=new Date(now);d.setDate(d.getDate()-i);
+   keys.push(key(d));labels.push(d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}))}}
+ else if(range==="weekly"){for(var w=11;w>=0;w--){var s=new Date(now);s.setDate(s.getDate()-s.getDay()-w*7);
+   keys.push(key(s));labels.push(s.toLocaleDateString("en-GB",{day:"numeric",month:"short"}))}}
+ else if(range==="yearly"){for(var yv=4;yv>=0;yv--){keys.push(String(now.getFullYear()-yv));labels.push(String(now.getFullYear()-yv))}}
+ else{for(var m=11;m>=0;m--){var md=new Date(now.getFullYear(),now.getMonth()-m,1);
+   keys.push(md.getFullYear()+"-"+String(md.getMonth()+1).padStart(2,"0"));
+   labels.push(md.toLocaleDateString("en-GB",{month:"short"}))}}
+ var values=keys.map(function(){return 0});
+ events.forEach(function(e){if(!e.date)return;var idx=-1;
+  if(range==="daily")idx=keys.indexOf(e.date);
+  else if(range==="weekly"){var d=new Date(e.date+"T00:00:00");d.setDate(d.getDate()-d.getDay());idx=keys.indexOf(key(d))}
+  else if(range==="yearly")idx=keys.indexOf(e.date.slice(0,4));
+  else idx=keys.indexOf(e.date.slice(0,7));
+  if(idx>=0)values[idx]+=e.amount});
+ return {labels:labels,values:values}}
+function monthSeries(events,months){months=months||12;var now=new Date(),labels=[],keys=[];
+ for(var m=months-1;m>=0;m--){var d=new Date(now.getFullYear(),now.getMonth()-m,1);
+  keys.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"));
+  labels.push(d.toLocaleDateString("en-GB",{month:"short"}))}
+ var values=keys.map(function(){return 0});
+ events.forEach(function(e){if(!e.date)return;var i=keys.indexOf(e.date.slice(0,7));if(i>=0)values[i]+=e.amount});
+ return {labels:labels,values:values}}
+
+/* ============ shared view pieces ============ */
+function statCard(k,v,d,cls){return '<div class="card stat '+(cls||"")+'"><div class="k">'+esc(k)+
+ '</div><div class="v">'+v+'</div><div class="d">'+d+"</div></div>"}
+function pillFor(status){var s=String(status||"").toLowerCase(),cls="grey";
+ if(/claimed|completed|paid|received|active|sold|listed/.test(s))cls="green";
+ else if(/unclaimed|pending|unpaid|upcoming|farming|partially/.test(s))cls="amber";
+ else if(/missed|cancelled|expired/.test(s))cls="red";
+ else if(/snapshot|paused/.test(s))cls="purple";
+ return '<span class="pill '+cls+'">'+esc(status)+"</span>"}
+function emptyState(title,text,cta){return '<div class="card empty"><div class="big" aria-hidden="true">◈</div><h4>'+
+ esc(title)+"</h4><p>"+esc(text)+"</p>"+(cta||"")+"</div>"}
+function recordCard(coll,r){
+ var cfg=COLLECTIONS[coll],title=r[cfg.titleKey]||"Untitled";
+ var sub=cfg.subKeys.map(function(k){return r[k]}).filter(Boolean).join(" · ");
+ var initials=String(title).replace(/[^A-Za-z0-9 ]/g,"").split(" ").filter(Boolean).slice(0,2)
+   .map(function(w){return w[0]}).join("").toUpperCase()||"R";
+ var avatar=(coll==="nfts"&&r.image)?'<div class="avatar"><img src="'+esc(r.image)+'" alt="'+esc(title)+'"></div>'
+   :'<div class="avatar" aria-hidden="true">'+esc(initials)+"</div>";
+ var kv=derivedKv(coll,r);
+ var status=r.status||r.contractStatus||r.paymentStatus||"";
+ return '<article class="card record"><div class="r-head">'+avatar+
+  '<div style="min-width:0;flex:1"><h4>'+esc(title)+'</h4><div class="r-sub">'+esc(sub)+"</div></div>"+
+  (status?pillFor(status):"")+"</div>"+
+  (kv?'<div class="kv">'+kv+"</div>":"")+
+  (r.notes?'<p class="small muted" style="margin:0;line-height:1.55">'+esc(r.notes)+"</p>":"")+
+  (r.website?'<a class="small" href="'+esc(r.website)+'" target="_blank" rel="noopener">Project website ↗</a>':"")+
+  '<div class="r-actions"><button class="btn sm" data-edit="'+coll+":"+r.id+'">Edit</button>'+
+  '<button class="btn sm danger ghost" data-del="'+coll+":"+r.id+'">Delete</button></div></article>'}
+function kvItem(k,v){return '<div><div class="k">'+esc(k)+'</div><div class="val">'+v+"</div></div>"}
+function derivedKv(coll,r){
+ if(coll==="airdrops")return kvItem("Expected reward",esc(r.expectedReward||"—"))+
+  kvItem("Estimated value",money(num(r.estimatedValue)))+
+  kvItem("Invested",money(num(r.investment)))+kvItem("Received",money(num(r.receivedValue)))+
+  kvItem("Points / XP",esc(r.points||"—"))+
+  kvItem("Snapshot",fmtDate(r.snapshotDate))+kvItem("TGE",fmtDate(r.tgeDate))+
+  kvItem("Claim deadline",fmtDate(r.claimDeadline));
+ if(coll==="staking"){var v=stakingValue(r),daily=v*num(r.apy)/100/365;
+  return kvItem("Staked",num(r.amount).toLocaleString("en-US",{maximumFractionDigits:8})+" "+esc(r.token||""))+
+  kvItem("USD value",money(v))+kvItem("Token price",money(num(r.price)))+
+  kvItem("APY / APR",num(r.apy)+"%")+kvItem("Daily rewards",money(daily))+
+  kvItem("Monthly rewards",money(daily*30.44))+kvItem("Accumulated",money(num(r.accumulated)))+
+  kvItem("Unlock",fmtDate(r.unstakeDate))+kvItem("Lock period",esc(r.lockPeriod||"—"))}
+ if(coll==="nfts"){var pl=r.status==="Sold"?num(r.sellingPrice)-num(r.purchasePrice):num(r.floorPrice)-num(r.purchasePrice);
+  return kvItem("Purchase",money(num(r.purchasePrice)))+kvItem("Floor / value",money(num(r.floorPrice)))+
+  kvItem("Selling price",r.sellingPrice?money(num(r.sellingPrice)):"—")+
+  kvItem((r.status==="Sold"?"Realized":"Unrealized")+" P&L",'<span class="'+(pl>=0?"pos":"neg")+'">'+money(pl)+"</span>")+
+  kvItem("Bought",fmtDate(r.purchaseDate))+kvItem("Sold",fmtDate(r.sellingDate))}
+ if(coll==="ambassador")return kvItem("Monthly",money(num(r.monthlyPayment)))+
+  kvItem("Campaign",money(num(r.campaignPayment)))+kvItem("Referral",money(num(r.referralRewards)))+
+  kvItem("Token rewards",money(num(r.tokenRewards)))+kvItem("Pending",money(num(r.pendingPayment)))+
+  kvItem("Received",money(num(r.receivedPayment)))+kvItem("Payment date",fmtDate(r.paymentDate));
+ if(coll==="xincome")return kvItem("Amount",money(num(r.amount)))+kvItem("Date",fmtDate(r.date));
+ if(coll==="campaigns")return kvItem("Budget",money(num(r.budget)))+kvItem("Expected",money(num(r.expected)))+
+  kvItem("Actual",money(num(r.actual)))+kvItem("Payment",pillFor(r.paymentStatus||"Unpaid"))+
+  kvItem("Starts",fmtDate(r.startDate))+kvItem("Ends",fmtDate(r.endDate));
+ if(coll==="other")return kvItem("Amount",money(num(r.amount)))+kvItem("Date",fmtDate(r.date));
+ if(coll==="expenses")return kvItem("Amount",money(num(r.amount)))+kvItem("Date",fmtDate(r.date));
+ return ""}
+function collectionSummary(coll,t){
+ if(coll==="airdrops"){var c=function(s){return state.airdrops.filter(function(r){return r.status===s}).length};
+  return [statCard("Total projects",state.airdrops.length,c("Completed")+" completed"),
+   statCard("Pending / farming",c("Pending")+c("Farming")+c("Snapshot taken"),"still in progress"),
+   statCard("Unclaimed",c("Unclaimed"),money(t.airdropUnclaimed)+" estimated value"),
+   statCard("Claimed",c("Claimed"),money(t.airdropReceived)+" received income"),
+   statCard("Expected value",money(t.airdropExpected),"across all projects"),
+   statCard("Received income",money(t.airdropReceived),"lifetime airdrop earnings")]}
+ if(coll==="staking")return [statCard("Total staked value",money(t.staked),state.staking.length+" position(s)"),
+  statCard("Est. monthly rewards",money(t.stakingMonthly),"from APY on current value"),
+  statCard("Accumulated rewards",money(t.stakingRewards),"recorded so far")];
+ if(coll==="nfts"){var owned=state.nfts.filter(function(r){return r.status!=="Sold"}).length;
+  return [statCard("NFTs owned",owned,state.nfts.filter(function(r){return r.status==="Listed"}).length+" listed"),
+   statCard("Total purchase cost",money(t.nftCost),"recorded cost basis"),
+   statCard("Portfolio value",money(t.nftValue),"at current floors"),
+   statCard("Total sales",money(t.nftSales),"gross selling prices"),
+   statCard("Realized profit",money(t.nftRealized),"from sold NFTs"),
+   statCard("Unrealized profit",money(t.nftUnrealized),"floor minus cost, unsold")]}
+ if(coll==="ambassador")return [statCard("Received income",money(t.ambReceived),"lifetime ambassador earnings"),
+  statCard("Pending payments",money(t.ambPending),"awaiting payout"),
+  statCard("Active programs",state.ambassador.filter(function(r){return r.contractStatus==="Active"}).length,"contracts running")];
+ if(coll==="xincome"){var ms=monthSeries(incomeEvents().filter(function(e){return e.category==="X Income"}),12);
+  return [statCard("This month",money(ms.values[11]),t.monthLabel),
+   statCard("Lifetime X income",money(t.xReceived),"completed payments"),
+   statCard("Pending",money(t.xPending),"awaiting payout")]}
+ if(coll==="campaigns")return [statCard("Expected earnings",money(t.campExpected),"across all campaigns"),
+  statCard("Actual (paid)",money(t.campActual),"received so far"),
+  statCard("Still expected",money(t.campPending),"unpaid balance")];
+ if(coll==="other")return [statCard("Received",money(t.otherReceived),"lifetime other income"),
+  statCard("Pending",money(t.otherPending),"awaiting payment"),
+  statCard("Entries",state.other.length,"income sources tracked")];
+ if(coll==="expenses")return [statCard("Total expenses",money(t.expenses),"expenses + investments"),
+  statCard("Total investments",money(t.investments),"investment-type entries"),
+  statCard("Total income",money(t.lifetime),"lifetime, all sources"),
+  statCard("Net profit",money(t.pnl),"income minus expenses"),
+  statCard("ROI",t.roi===null?"—":t.roi.toFixed(1)+"%","net profit ÷ invested")];
+ return []}
+
+function upcomingEvents(limit){
+ var ev=[];
+ function add(date,label,kind,ref){if(date)ev.push({date:date,label:label,kind:kind,ref:ref})}
+ state.airdrops.forEach(function(r){add(r.claimDeadline,r.name+" — claim deadline","Airdrop claim",r.name);
+  add(r.snapshotDate,r.name+" — snapshot","Snapshot",r.name);add(r.tgeDate,r.name+" — TGE","Token generation",r.name)});
+ state.staking.forEach(function(r){add(r.unstakeDate,r.token+" unlock · "+r.platform,"Staking unlock",r.token)});
+ state.nfts.forEach(function(r){add(r.listingExpiry,r.name+" — listing expires","NFT listing",r.name)});
+ state.campaigns.forEach(function(r){add(r.endDate,r.campaignName+" — campaign ends ("+r.name+")","Campaign deadline",r.name);
+  if(r.paymentStatus!=="Paid")add(r.endDate,r.name+" — expected payment","Expected payment",r.name)});
+ state.ambassador.forEach(function(r){if(num(r.pendingPayment)>0)add(r.paymentDate,r.name+" — expected payment","Expected payment",r.name)});
+ state.xincome.forEach(function(r){if(r.status==="Pending")add(r.date,r.name+" — X payment expected","Expected payment",r.name)});
+ ev.sort(function(a,b){return a.date<b.date?-1:1});
+ var future=ev.filter(function(e){return daysUntil(e.date)>=0});
+ return limit?future.slice(0,limit):ev;
+}
+
+function viewOverview(t){
+ var ev=incomeEvents(),b=bucketize(ev,ui.chartRange);
+ var rangeNames={daily:"last 14 days",weekly:"last 12 weeks",monthly:"last 12 months",yearly:"last 5 years"};
+ var tickers=Object.keys(PRICE_SNAPSHOT.prices).map(function(s){
+  var p=num(state.settings.prices[s]),c=PRICE_SNAPSHOT.changes[s];
+  return '<div class="tick"><div class="s">'+s+'</div><div class="p">$'+
+   p.toLocaleString("en-US",{maximumFractionDigits:p<1?4:2})+'</div>'+
+   '<div class="c '+(c>=0?"pos":"neg")+'">'+(c>=0?"▲":"▼")+" "+Math.abs(c)+"% <span class='muted'>24h at snapshot</span></div></div>"}).join("");
+ var up=upcomingEvents(5);
+ var html='<div class="grid stats">'+
+  statCard("Total Net Worth",money(t.netWorth),"Staked + NFT floors + unclaimed airdrops + pending","hero")+
+  statCard("Income · "+t.monthLabel,money(t.monthly),"received this month")+
+  statCard("Lifetime Income",money(t.lifetime),"all sources, received")+
+  statCard("Total Invested",money(t.invested),"investments + airdrop spend + NFT cost")+
+  statCard("Profit & Loss",'<span class="'+(t.pnl>=0?"pos":"neg")+'">'+money(t.pnl)+"</span>",
+    t.roi===null?"add investments to see ROI":"ROI "+t.roi.toFixed(1)+"%")+
+  statCard("Pending Rewards",money(t.pending),"ambassador, X, campaigns, other")+
+  statCard("Unclaimed Airdrops",money(t.airdropUnclaimed),
+    state.airdrops.filter(function(r){return r.status==="Unclaimed"}).length+" unclaimed project(s)")+
+  statCard("Staked Assets",money(t.staked),"est. "+money(t.stakingMonthly)+" / month in rewards")+
+  "</div>";
+ html+='<div class="section-head"><div><h3>Market snapshot</h3><p>Prices as of '+PRICE_SNAPSHOT.asOf+
+  " · "+PRICE_SNAPSHOT.source+'. Update them anytime in <a href="#" data-goto="settings">Settings</a>. '+
+  "1 USD = ৳"+num(state.settings.bdtRate)+" BDT.</p></div></div>"+
+  '<div class="ticker">'+tickers+"</div>";
+ html+='<div class="section-head"><div><h3>Income</h3><p>Received income, '+rangeNames[ui.chartRange]+
+  '.</p></div><div class="seg" id="rangeSeg">'+
+  ["daily","weekly","monthly","yearly"].map(function(r){
+   return '<button data-range="'+r+'" class="'+(ui.chartRange===r?"active":"")+'">'+
+    r[0].toUpperCase()+r.slice(1)+"</button>"}).join("")+"</div></div>";
+ html+='<div class="card chart-card">'+(ev.length?
+   barChart([{name:"Income",color:"#2f7bff",values:b.values}],{labels:b.labels,label:"Income chart"})
+   :emptyState("No income recorded yet","Add a claimed airdrop, an X payout, ambassador payment or any other income and this chart will light up.",
+     '<button class="btn primary" data-add="other">+ Add income</button>'))+"</div>";
+ html+='<div class="grid two" style="margin-top:16px"><div class="card"><h3 style="margin:0 0 6px">Coming up</h3>'+
+  (up.length?up.map(eventRow).join(""):'<p class="muted small">No upcoming deadlines. Claim dates, TGEs, unlocks and expected payments from your records will appear here.</p>')+
+  '<button class="btn sm" data-goto="calendar" style="margin-top:10px">Open calendar</button></div>';
+ var cats=categoryTotals(ev);
+ html+='<div class="card"><h3 style="margin:0 0 12px">Income by category</h3>'+
+  (cats.length?barChart([{name:"Income",color:"#8b5cf6",values:cats.map(function(c){return c.value})}],
+    {labels:cats.map(function(c){return c.name}),label:"Income by category",height:220})
+   :'<p class="muted small">Nothing yet — your first recorded earning will show its source here.</p>')+"</div></div>";
+ return html;
+}
+function categoryTotals(ev){var m={};ev.forEach(function(e){m[e.category]=(m[e.category]||0)+e.amount});
+ return Object.keys(m).map(function(k){return{name:k,value:m[k]}}).sort(function(a,b){return b.value-a.value})}
+function eventRow(e){var d=new Date(e.date+"T00:00:00"),left=daysUntil(e.date);
+ var when=left===0?"Today":left===1?"Tomorrow":left>0?"in "+left+" days":Math.abs(left)+" days ago";
+ return '<div class="event-row"><div class="event-date"><div class="d">'+d.getDate()+
+  '</div><div class="m">'+d.toLocaleDateString("en-GB",{month:"short"})+'</div></div>'+
+  '<div style="min-width:0"><strong>'+esc(e.label)+'</strong><div class="small muted">'+esc(e.kind)+
+  " · "+fmtDate(e.date)+' · <span class="'+(left>=0&&left<=7?"neg":"")+'">'+when+"</span></div></div></div>"}
+
+function viewCollection(coll,t){
+ var cfg=COLLECTIONS[coll],rows=state[coll].slice();
+ var q=(ui.search[coll]||"").toLowerCase(),f=ui.filter[coll]||"All";
+ var statuses=[];rows.forEach(function(r){var s=r.status||r.contractStatus||r.paymentStatus||r.category||r.kind;
+  if(s&&statuses.indexOf(s)<0)statuses.push(s)});
+ var filtered=rows.filter(function(r){
+  var s=r.status||r.contractStatus||r.paymentStatus||r.category||r.kind;
+  if(f!=="All"&&s!==f)return false;
+  if(q&&JSON.stringify(r).toLowerCase().indexOf(q)<0)return false;return true});
+ var cards=collectionSummary(coll,t);
+ var html='<div class="grid stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+cards.join("")+"</div>";
+ if(coll==="xincome"){var ms=monthSeries(incomeEvents().filter(function(e){return e.category==="X Income"}),12);
+  html+='<div class="section-head"><div><h3>Monthly X income</h3><p>Completed payments, last 12 months.</p></div></div>'+
+   '<div class="card chart-card">'+barChart([{name:"X income",color:"#e879f9",values:ms.values}],{labels:ms.labels,label:"Monthly X income"})+"</div>"}
+ html+='<div class="section-head"><div><h3>'+esc(cfg.title)+' records</h3><p>'+filtered.length+" of "+rows.length+
+  ' shown.</p></div><button class="btn primary" data-add="'+coll+'">+ Add '+esc(cfg.singular)+"</button></div>";
+ html+='<div class="toolbar"><div class="grow"><input type="search" placeholder="Search '+esc(cfg.title.toLowerCase())+
+  '…" value="'+esc(ui.search[coll]||"")+'" data-search="'+coll+'" aria-label="Search"></div>'+
+  '<select data-filter="'+coll+'" aria-label="Filter by status"><option>All</option>'+
+  statuses.map(function(s){return '<option '+(f===s?"selected":"")+">"+esc(s)+"</option>"}).join("")+"</select></div>";
+ html+=filtered.length?'<div class="records">'+filtered.map(function(r){return recordCard(coll,r)}).join("")+"</div>"
+  :emptyState(rows.length?"No matches":"No "+cfg.title.toLowerCase()+" yet",
+    rows.length?"Try a different search or filter.":"Add your first "+cfg.singular+" and ReplioAI will fold it into your net worth, income and calendar automatically.",
+    '<button class="btn primary" data-add="'+coll+'">+ Add '+esc(cfg.singular)+"</button>");
+ return html;
+}
+
+function viewAnalytics(t){
+ var a=ui.analytics,ev=incomeEvents().filter(function(e){
+   if(a.from&&e.date<a.from)return false;if(a.to&&e.date>a.to)return false;
+   if(a.category!=="All"&&e.category!==a.category)return false;
+   if(a.project&&e.project.toLowerCase().indexOf(a.project.toLowerCase())<0)return false;return true});
+ var ex=expenseEvents().filter(function(e){
+   if(a.from&&e.date<a.from)return false;if(a.to&&e.date>a.to)return false;
+   if(a.project&&e.project.toLowerCase().indexOf(a.project.toLowerCase())<0)return false;return true});
+ var cats=["All"].concat(categoryTotals(incomeEvents()).map(function(c){return c.name}));
+ var html='<div class="card"><div class="toolbar" style="margin:0">'+
+  '<div><label>From</label><input type="date" id="anFrom" value="'+esc(a.from)+'"></div>'+
+  '<div><label>To</label><input type="date" id="anTo" value="'+esc(a.to)+'"></div>'+
+  '<div><label>Category</label><select id="anCat">'+cats.map(function(c){
+    return '<option '+(a.category===c?"selected":"")+">"+esc(c)+"</option>"}).join("")+"</select></div>"+
+  '<div class="grow"><label>Project contains</label><input type="text" id="anProj" value="'+esc(a.project)+'" placeholder="e.g. PARUS"></div>'+
+  '<div style="align-self:end"><button class="btn" id="anClear">Clear filters</button></div></div>'+
+  '<p class="small muted" style="margin:12px 0 0">Showing '+ev.length+' income entr'+(ev.length===1?"y":"ies")+
+  " totalling "+money(sum(ev,function(e){return e.amount}))+" and "+ex.length+" expense entries totalling "+
+  money(sum(ex,function(e){return e.amount}))+"."+"</p></div>";
+ var monthly=monthSeries(ev,12),expMonthly=monthSeries(ex,12);
+ var byCat=categoryTotals(ev);
+ var air=monthSeries(ev.filter(function(e){return e.category==="Airdrops"}),12);
+ var stk=monthSeries(ev.filter(function(e){return e.category==="Staking"}),12);
+ var amb=monthSeries(ev.filter(function(e){return e.category==="Ambassador"}),12);
+ var xi=monthSeries(ev.filter(function(e){return e.category==="X Income"}),12);
+ var nftRows=state.nfts.map(function(r){return{name:r.name,
+   value:r.status==="Sold"?num(r.sellingPrice)-num(r.purchasePrice):num(r.floorPrice)-num(r.purchasePrice)}});
+ var cum=[],run=0;monthly.values.forEach(function(v,i){run+=v-expMonthly.values[i];cum.push(run)});
+ function chartCard(title,sub,inner){return '<div class="card chart-card"><h3 style="margin:0">'+title+
+   '</h3><p class="small muted" style="margin:4px 0 12px">'+sub+"</p>"+inner+"</div>"}
+ html+='<div class="grid two" style="margin-top:16px">';
+ html+=chartCard("Monthly income breakdown","Received income per month, last 12 months.",
+   barChart([{name:"Income",color:"#2f7bff",values:monthly.values}],{labels:monthly.labels,label:"Monthly income"}));
+ html+=chartCard("Income by category","Lifetime received income per source (filters applied).",
+   byCat.length?barChart([{name:"Income",color:"#8b5cf6",values:byCat.map(function(c){return c.value})}],
+     {labels:byCat.map(function(c){return c.name}),label:"Income by category"})
+    :'<p class="muted small">No income matches these filters.</p>');
+ html+=chartCard("Airdrop vs staking income","Monthly received rewards from each source.",
+   barChart([{name:"Airdrops",color:"#22d3ee",values:air.values},{name:"Staking",color:"#34d399",values:stk.values}],
+     {labels:air.labels,label:"Airdrop versus staking"})+
+   legend([{name:"Airdrops",color:"#22d3ee"},{name:"Staking",color:"#34d399"}]));
+ html+=chartCard("NFT profit & loss","Realized (sold) and unrealized (floor − cost) per NFT.",
+   nftRows.length?barChart([{name:"P&L",color:"#e879f9",values:nftRows.map(function(r){return r.value})}],
+     {labels:nftRows.map(function(r){return r.name.length>16?r.name.slice(0,15)+"…":r.name}),label:"NFT profit and loss"})
+    :'<p class="muted small">No NFTs tracked yet.</p>');
+ html+=chartCard("Ambassador income","Received ambassador payments per month.",
+   barChart([{name:"Ambassador",color:"#fbbf24",values:amb.values}],{labels:amb.labels,label:"Ambassador income"}));
+ html+=chartCard("X creator income","Completed X payments per month.",
+   barChart([{name:"X income",color:"#fb7185",values:xi.values}],{labels:xi.labels,label:"X income"}));
+ html+=chartCard("Monthly expenses","Recorded expenses and investments per month.",
+   barChart([{name:"Expenses",color:"#fb7185",values:expMonthly.values}],{labels:expMonthly.labels,label:"Monthly expenses"}));
+ html+=chartCard("Net worth growth","Cumulative net cash flow (income − expenses) across the last 12 months; current net worth is "+moneyText(t.netWorth)+".",
+   barChart([{name:"Cumulative net",color:"#34d399",values:cum}],{labels:monthly.labels,label:"Net worth growth"}));
+ html+="</div>";
+ return html;
+}
+
+function viewCalendar(){
+ var all=upcomingEvents(0);
+ var cursor=ui.calCursor?new Date(ui.calCursor):new Date();cursor.setDate(1);
+ var year=cursor.getFullYear(),month=cursor.getMonth();
+ var firstDow=new Date(year,month,1).getDay(),daysIn=new Date(year,month+1,0).getDate();
+ var byDate={};all.forEach(function(e){(byDate[e.date]=byDate[e.date]||[]).push(e)});
+ var cells=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(function(d){return '<div class="cal-dow">'+d+"</div>"}).join("");
+ for(var i=0;i<firstDow;i++)cells+='<div class="cal-day out"></div>';
+ for(var d=1;d<=daysIn;d++){var iso=year+"-"+String(month+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+  cells+='<div class="cal-day'+(iso===todayISO()?" today":"")+'"><span class="n">'+d+"</span>"+
+   (byDate[iso]||[]).map(function(e){return '<span class="cal-ev" title="'+esc(e.label)+'">'+esc(e.kind)+"</span>"}).join("")+"</div>"}
+ var upcoming=all.filter(function(e){var l=daysUntil(e.date);return l>=0&&l<=60});
+ var past=all.filter(function(e){return daysUntil(e.date)<0}).slice(-6).reverse();
+ var html='<div class="card"><div class="section-head" style="margin:0 0 14px"><h3>'+
+  cursor.toLocaleDateString("en-GB",{month:"long",year:"numeric"})+'</h3><div style="display:flex;gap:8px">'+
+  '<button class="btn sm" id="calPrev">← Prev</button><button class="btn sm" id="calToday">Today</button>'+
+  '<button class="btn sm" id="calNext">Next →</button></div></div>'+
+  '<div class="cal-grid">'+cells+"</div></div>";
+ html+='<div class="grid two" style="margin-top:16px"><div class="card"><h3 style="margin:0 0 6px">Reminders · next 60 days</h3>'+
+  (upcoming.length?upcoming.map(eventRow).join(""):'<p class="muted small">Nothing due in the next 60 days. Deadlines you add to airdrops, staking, NFTs and campaigns will remind you here.</p>')+"</div>";
+ html+='<div class="card"><h3 style="margin:0 0 6px">Recently passed</h3>'+
+  (past.length?past.map(eventRow).join(""):'<p class="muted small">No past events yet.</p>')+"</div></div>";
+ return html;
+}
+
+function viewSettings(t){
+ var s=state.settings;
+ var priceRows=Object.keys(PRICE_SNAPSHOT.prices).map(function(sym){
+  return '<div class="price-row"><strong>'+sym+'</strong><input type="number" step="any" min="0" data-price="'+sym+
+   '" value="'+num(s.prices[sym])+'" aria-label="'+sym+' price in USD"></div>'}).join("");
+ return '<div class="settings-grid">'+
+ '<div class="card"><h3 style="margin:0 0 4px">Profile & wallet</h3>'+
+ '<p class="small muted" style="margin:0 0 16px">Optional and read-only. Never enter a seed phrase or private key.</p>'+
+ '<label>Your name</label><input type="text" id="setName" value="'+esc(s.name)+'">'+
+ '<div style="height:12px"></div><label>Wallet label</label><input type="text" id="setWalletLabel" value="'+esc(s.walletLabel)+'">'+
+ '<div style="height:12px"></div><label>Wallet address (public, read-only)</label><input type="text" id="setWalletAddr" value="'+esc(s.walletAddress)+'">'+
+ '<div style="height:12px"></div><label>USD → BDT rate (1 USD = ৳)</label><input type="number" step="any" min="0" id="setRate" value="'+num(s.bdtRate)+'">'+
+ '<p class="small muted">Snapshot rate ৳124.5 on 12 Dec 2026 (Finnhub). Edit it whenever the rate moves.</p>'+
+ '<button class="btn primary" id="saveSettings">Save settings</button></div>'+
+ '<div class="card"><h3 style="margin:0 0 4px">Token prices (USD)</h3>'+
+ '<p class="small muted" style="margin:0 0 16px">Snapshot of '+PRICE_SNAPSHOT.asOf+" · "+PRICE_SNAPSHOT.source+
+ '. Saving a price also updates matching staking positions.</p>'+priceRows+
+ '<button class="btn primary" id="savePrices">Save prices</button></div>'+
+ '<div class="card"><h3 style="margin:0 0 4px">Export & backup</h3>'+
+ '<p class="small muted" style="margin:0 0 16px">Records live in this tab, so download a JSON backup to keep them and restore it here anytime — on this device or after deploying ReplioAI to your own site.</p>'+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
+ '<button class="btn" id="exportCsv">⬇ Export CSV</button>'+
+ '<button class="btn" id="exportPdf">⬇ PDF report</button>'+
+ '<button class="btn" id="exportJson">⬇ JSON backup</button>'+
+ '<label class="btn" style="margin:0;cursor:pointer">⬆ Restore backup<input type="file" id="importJson" accept="application/json,.json" hidden></label>'+
+ "</div></div>"+
+ '<div class="card"><h3 style="margin:0 0 4px">Data management</h3>'+
+ '<p class="small muted" style="margin:0 0 16px">Current net worth '+moneyText(t.netWorth)+' across '+
+ Object.keys(COLLECTIONS).reduce(function(a,c){return a+state[c].length},0)+' records.</p>'+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
+ '<button class="btn" id="resetSeed">Restore starter holdings</button>'+
+ '<button class="btn danger" id="wipeAll">Delete all records</button></div>'+
+ '<div class="notice" style="margin-top:16px">Deploying ReplioAI yourself? This dashboard is a single self-contained '+
+ '<span class="mono">index.html</span> — put it in a GitHub repository named <strong>ReplioAI</strong> and import that repo into Vercel; no build step or server is needed.</div>'+
+ "</div></div>";
+}
+
+/* ============ render ============ */
+var SUBS={overview:"Your entire Web3 financial world at a glance.",analytics:"Where the money comes from, where it goes, and how net worth grows.",
+ calendar:"Claim deadlines, snapshots, TGEs, unlocks and expected payments.",settings:"Profile, prices, exports and backups."};
+function render(){
+ var t=totals(),view=ui.view;
+ $$("#nav button").forEach(function(b){b.classList.toggle("active",b.dataset.view===view)});
+ var title=(NAV.filter(function(n){return n[0]===view})[0]||[])[1]||"Overview";
+ $("#viewTitle").textContent=view==="overview"&&state.settings.name?("Assalamu alaikum, "+state.settings.name):title;
+ $("#viewSub").textContent=SUBS[view]||(COLLECTIONS[view]?COLLECTIONS[view].sub:"");
+ $("#quickAdd").style.display=COLLECTIONS[view]?"":"none";
+ $$("#currencySeg button").forEach(function(b){b.classList.toggle("active",b.dataset.cur===state.settings.currency)});
+ var html="";
+ if(view==="overview")html=viewOverview(t);
+ else if(view==="analytics")html=viewAnalytics(t);
+ else if(view==="calendar")html=viewCalendar();
+ else if(view==="settings")html=viewSettings(t);
+ else html=viewCollection(view,t);
+ $("#app").innerHTML=html;
+ $("#footNote").textContent="Price snapshot "+PRICE_SNAPSHOT.asOf+" · 1 USD = ৳"+num(state.settings.bdtRate)+
+  " BDT · Wallet: "+(state.settings.walletLabel||"not set")+" (read-only)";
+ bindView();
+}
+function goto(view){ui.view=view;$("#sidebar").classList.remove("open");$("#scrim").classList.remove("open");
+ render();window.scrollTo({top:0,behavior:"smooth"})}
+
+/* ============ modal CRUD ============ */
+function openSheet(html){$("#sheet").innerHTML=html;$("#overlay").classList.add("open");
+ var first=$("#sheet input,#sheet select,#sheet textarea");if(first)first.focus()}
+function closeSheet(){$("#overlay").classList.remove("open");$("#sheet").innerHTML=""}
+function openForm(coll,id){
+ var cfg=COLLECTIONS[coll];
+ var rec=id?state[coll].filter(function(r){return r.id===id})[0]:{};
+ var fields=cfg.fields.map(function(f){
+  var v=rec[f.k]!=null?rec[f.k]:(!id&&f.type==="date"&&/^(date|paymentDate|startDate)$/.test(f.k)?todayISO():""),input="";
+  if(f.type==="select")input='<select name="'+f.k+'" aria-label="'+esc(f.label)+'">'+f.options.map(function(o){
+    return '<option '+(v===o?"selected":"")+">"+esc(o)+"</option>"}).join("")+"</select>";
+  else if(f.type==="textarea")input='<textarea name="'+f.k+'" rows="3" aria-label="'+esc(f.label)+'">'+esc(v)+"</textarea>";
+  else input='<input type="'+f.type+'" name="'+f.k+'" aria-label="'+esc(f.label)+'" value="'+esc(v)+'"'+
+    (f.type==="number"?' step="any"':"")+(f.k===cfg.titleKey?" required":"")+">";
+  return '<div class="'+(f.full?"full":"")+'"><label>'+esc(f.label)+"</label>"+input+"</div>"}).join("");
+ openSheet("<h3>"+(id?"Edit ":"Add ")+esc(cfg.singular)+"</h3>"+
+  '<p class="small muted" style="margin:0">All amounts in USD. Totals, charts and calendar update automatically.</p>'+
+  '<form id="recForm"><div class="form-grid">'+fields+"</div>"+
+  '<div class="sheet-actions"><button type="button" class="btn ghost" id="cancelForm">Cancel</button>'+
+  '<button type="submit" class="btn primary">'+(id?"Save changes":"Add record")+"</button></div></form>");
+ $("#cancelForm").onclick=closeSheet;
+ $("#recForm").onsubmit=function(e){e.preventDefault();
+  var data=id?Object.assign({},rec):{id:uid()};
+  cfg.fields.forEach(function(f){var el=$('#recForm [name="'+f.k+'"]');
+   data[f.k]=f.type==="number"?num(el.value):el.value.trim()});
+  if(!data[cfg.titleKey]){toast("Please add a name first.");return}
+  if(id){var i=state[coll].findIndex(function(r){return r.id===id});state[coll][i]=data;toast("Saved ✓")}
+  else{state[coll].unshift(data);toast("Added ✓")}
+  closeSheet();render()};
+}
+function confirmAction(title,text,cta,onYes){
+ openSheet("<h3>"+esc(title)+'</h3><p class="muted" style="line-height:1.6">'+esc(text)+"</p>"+
+  '<div class="sheet-actions"><button class="btn ghost" id="cfNo">Cancel</button>'+
+  '<button class="btn danger" id="cfYes">'+esc(cta)+"</button></div>");
+ $("#cfNo").onclick=closeSheet;
+ $("#cfYes").onclick=function(){closeSheet();onYes()};
+}
+
+/* ============ exports ============ */
+function exportCSV(){
+ var lines=[];
+ Object.keys(COLLECTIONS).forEach(function(coll){
+  var cfg=COLLECTIONS[coll],keys=cfg.fields.map(function(f){return f.k});
+  lines.push("");lines.push("# "+cfg.title);lines.push(keys.join(","));
+  state[coll].forEach(function(r){lines.push(keys.map(function(k){
+   var v=String(r[k]==null?"":r[k]);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(","))})});
+ download("replioai-export-"+todayISO()+".csv",lines.join("\n"),"text/csv");toast("CSV downloaded ✓");
+}
+function exportJSON(){download("replioai-backup-"+todayISO()+".json",
+ JSON.stringify({app:"ReplioAI",version:1,exportedAt:new Date().toISOString(),state:state},null,2),
+ "application/json");toast("Backup downloaded ✓")}
+function exportPDF(){
+ var t=totals(),L=[];
+ L.push("ReplioAI - Web3 Income & Portfolio Report");
+ L.push("Generated "+new Date().toLocaleString("en-GB")+"  |  1 USD = BDT "+num(state.settings.bdtRate));
+ L.push("");
+ [["Total Net Worth",t.netWorth],["Income this month ("+t.monthLabel+")",t.monthly],
+  ["Lifetime Income",t.lifetime],["Total Invested",t.invested],["Profit & Loss",t.pnl],
+  ["Pending Rewards",t.pending],["Unclaimed Airdrop Value",t.airdropUnclaimed],
+  ["Staked Assets",t.staked],["Total Expenses",t.expenses],
+  ["NFT Portfolio Value",t.nftValue],["Ambassador Income (received)",t.ambReceived],
+  ["X Income (received)",t.xReceived]].forEach(function(r){
+   L.push(r[0]+": "+moneyText(r[1]))});
+ L.push("ROI: "+(t.roi===null?"n/a":t.roi.toFixed(1)+"%"));L.push("");
+ Object.keys(COLLECTIONS).forEach(function(coll){var cfg=COLLECTIONS[coll];
+  L.push(cfg.title+" ("+state[coll].length+")");
+  state[coll].forEach(function(r){L.push("  - "+(r[cfg.titleKey]||"Untitled")+
+   (r.status?" ["+r.status+"]":""))});
+  if(!state[coll].length)L.push("  (none)");L.push("")});
+ L.push("Track Every Earning. Manage Every Opportunity.");
+ /* minimal single-font PDF: 1=font 2=pages 3=catalog, then content/page pairs */
+ function escPdf(x){return x.replace(/[^\x20-\x7E]/g,"").replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")}
+ var pages=[],per=46;
+ for(var i=0;i<L.length;i+=per)pages.push(L.slice(i,i+per));
+ var objs=["<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
+ var pageIds=pages.map(function(_,pi){return 5+pi*2});
+ objs.push("<< /Type /Pages /Kids ["+pageIds.map(function(id){return id+" 0 R"}).join(" ")+"] /Count "+pages.length+" >>");
+ objs.push("<< /Type /Catalog /Pages 2 0 R >>");
+ pages.forEach(function(pg){
+  var stream="BT /F1 13 Tf 48 800 Td 17 TL "+pg.map(function(line,li){
+   return (li===0?"":"T* ")+"("+escPdf(line)+") Tj"}).join(" ")+" ET";
+  var contentId=objs.length+1;
+  objs.push("<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream");
+  objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents "+contentId+
+   " 0 R /Resources << /Font << /F1 1 0 R >> >> >>")});
+ var pdf="%PDF-1.4\n",offsets=[0];
+ objs.forEach(function(body,i){offsets.push(pdf.length);
+  pdf+=(i+1)+" 0 obj\n"+body+"\nendobj\n"});
+ var xref=pdf.length;
+ pdf+="xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n";
+ for(var j=1;j<=objs.length;j++)pdf+=String(offsets[j]).padStart(10,"0")+" 00000 n \n";
+ pdf+="trailer\n<< /Size "+(objs.length+1)+" /Root 3 0 R >>\nstartxref\n"+xref+"\n%%EOF";
+ download("replioai-report-"+todayISO()+".pdf",new Blob([pdf],{type:"application/pdf"}));
+ toast("PDF report downloaded \u2713");
+}
+function importJSON(file){
+ var reader=new FileReader();
+ reader.onload=function(){try{
+   var data=JSON.parse(reader.result),s=data.state||data;
+   if(!s||!s.settings||!Array.isArray(s.airdrops))throw new Error("bad file");
+   Object.keys(COLLECTIONS).forEach(function(c){if(!Array.isArray(s[c]))s[c]=[]});
+   state=s;toast("Backup restored ✓");render();
+  }catch(e){toast("That file is not a ReplioAI backup.")}};
+ reader.readAsText(file);
+}
+
+/* ============ bindings ============ */
+function bindView(){
+ $$("[data-add]").forEach(function(b){b.onclick=function(){openForm(b.dataset.add)}});
+ $$("[data-edit]").forEach(function(b){b.onclick=function(){
+  var p=b.dataset.edit.split(":");openForm(p[0],p[1])}});
+ $$("[data-del]").forEach(function(b){b.onclick=function(){
+  var p=b.dataset.del.split(":"),cfg=COLLECTIONS[p[0]];
+  var rec=state[p[0]].filter(function(r){return r.id===p[1]})[0];
+  confirmAction("Delete this "+cfg.singular+"?",
+   "“"+(rec?rec[cfg.titleKey]:"")+"” will be removed and every total will recalculate. This cannot be undone.",
+   "Delete",function(){state[p[0]]=state[p[0]].filter(function(r){return r.id!==p[1]});
+    toast("Deleted");render()})}});
+ $$("[data-goto]").forEach(function(b){b.onclick=function(e){e.preventDefault();goto(b.dataset.goto)}});
+ $$("[data-search]").forEach(function(inp){inp.oninput=function(){
+  ui.search[inp.dataset.search]=inp.value;var pos=inp.selectionStart;render();
+  var again=$('[data-search="'+inp.dataset.search+'"]');
+  if(again){again.focus();again.setSelectionRange(pos,pos)}}});
+ $$("[data-filter]").forEach(function(sel){sel.onchange=function(){
+  ui.filter[sel.dataset.filter]=sel.value;render()}});
+ $$("#rangeSeg button").forEach(function(b){b.onclick=function(){ui.chartRange=b.dataset.range;render()}});
+ var an=function(id,key){var el=$(id);if(el)el.onchange=function(){ui.analytics[key]=el.value;render()}};
+ an("#anFrom","from");an("#anTo","to");an("#anCat","category");
+ var proj=$("#anProj");if(proj)proj.oninput=function(){ui.analytics.project=proj.value;
+  var pos=proj.selectionStart;render();var again=$("#anProj");
+  if(again){again.focus();again.setSelectionRange(pos,pos)}};
+ var clear=$("#anClear");if(clear)clear.onclick=function(){
+  ui.analytics={from:"",to:"",category:"All",project:""};render()};
+ var shiftCal=function(months){var d=ui.calCursor?new Date(ui.calCursor):new Date();
+  d.setDate(1);d.setMonth(d.getMonth()+months);ui.calCursor=d.toISOString();render()};
+ if($("#calPrev"))$("#calPrev").onclick=function(){shiftCal(-1)};
+ if($("#calNext"))$("#calNext").onclick=function(){shiftCal(1)};
+ if($("#calToday"))$("#calToday").onclick=function(){ui.calCursor=null;render()};
+ if($("#saveSettings"))$("#saveSettings").onclick=function(){
+  state.settings.name=$("#setName").value.trim();
+  state.settings.walletLabel=$("#setWalletLabel").value.trim();
+  state.settings.walletAddress=$("#setWalletAddr").value.trim();
+  state.settings.bdtRate=num($("#setRate").value)||state.settings.bdtRate;
+  toast("Settings saved ✓");render()};
+ if($("#savePrices"))$("#savePrices").onclick=function(){
+  $$("[data-price]").forEach(function(inp){var sym=inp.dataset.price;
+   state.settings.prices[sym]=num(inp.value);
+   state.staking.forEach(function(r){if(String(r.token).toUpperCase()===sym)r.price=num(inp.value)})});
+  toast("Prices updated ✓");render()};
+ if($("#exportCsv"))$("#exportCsv").onclick=exportCSV;
+ if($("#exportPdf"))$("#exportPdf").onclick=exportPDF;
+ if($("#exportJson"))$("#exportJson").onclick=exportJSON;
+ if($("#importJson"))$("#importJson").onchange=function(e){
+  if(e.target.files[0])importJSON(e.target.files[0])};
+ if($("#resetSeed"))$("#resetSeed").onclick=function(){
+  confirmAction("Restore starter holdings?",
+   "Your current records will be replaced with the original pre-filled holdings (PXIO Miner, Suicune, PARUS, Agent Arena seat, BNB and AGC). Download a JSON backup first if you want to keep them.",
+   "Restore",function(){state=seedState();toast("Starter holdings restored ✓");render()})};
+ if($("#wipeAll"))$("#wipeAll").onclick=function(){
+  confirmAction("Delete all records?",
+   "Every airdrop, staking position, NFT, income and expense record will be removed. Settings and prices stay. This cannot be undone.",
+   "Delete everything",function(){Object.keys(COLLECTIONS).forEach(function(c){state[c]=[]});
+    toast("All records deleted");render()})};
+}
+
+/* ============ init ============ */
+$("#nav").innerHTML=NAV.map(function(n){
+ return '<button data-view="'+n[0]+'">'+icon(n[0])+"<span>"+n[1]+"</span></button>"}).join("");
+$$("#nav button").forEach(function(b){b.onclick=function(){goto(b.dataset.view)}});
+$$("#currencySeg button").forEach(function(b){b.onclick=function(){
+ state.settings.currency=b.dataset.cur;render()}});
+$("#quickAdd").onclick=function(){if(COLLECTIONS[ui.view])openForm(ui.view)};
+$("#menuBtn").onclick=function(){$("#sidebar").classList.add("open");$("#scrim").classList.add("open")};
+$("#scrim").onclick=function(){$("#sidebar").classList.remove("open");$("#scrim").classList.remove("open")};
+$("#overlay").addEventListener("click",function(e){if(e.target===this)closeSheet()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()});
+render();
+</script>
+</body>
+</html>
