@@ -10,6 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+  integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <style>
 :root{
   --bg:#05070f; --bg2:#0a0f22; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.07);
@@ -190,6 +192,25 @@ label{font-size:.8rem;font-weight:700;color:var(--muted);display:block;margin-bo
 .auth-submit{width:100%;justify-content:center;padding:13px 16px;font-size:.98rem;margin-top:2px}
 .auth-link{display:block;margin:16px auto 0;background:none;border:0;color:var(--cyan);font-weight:700;font-size:.9rem;padding:6px}
 .auth-note{margin:14px 0 0;text-align:center;line-height:1.55}
+.auth-info{display:none;margin:0;padding:11px 14px;border-radius:11px;font-size:.88rem;line-height:1.5;
+  color:#a7f3d0;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4)}
+.auth-info.show{display:block}
+.auth-links{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin-top:12px}
+.auth-links .auth-link{margin:0}
+#authCode{text-align:center;font-family:"JetBrains Mono",monospace;font-size:1.6rem;font-weight:700;
+  letter-spacing:.45em;padding:14px 10px 14px calc(10px + .45em)}
+.auth-status-icon{width:64px;height:64px;margin:2px auto 16px;border-radius:20px;display:grid;place-items:center;
+  font-size:1.8rem;background:linear-gradient(130deg,rgba(47,123,255,.25),rgba(139,92,246,.25));
+  border:1px solid var(--line)}
+.nav-badge{margin-left:auto;background:var(--amber);color:#1a1205;font-size:.72rem;font-weight:800;
+  min-width:22px;height:22px;padding:0 6px;border-radius:999px;display:none;place-items:center}
+.nav-badge.show{display:grid}
+.admin-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.admin-row:last-child{border-bottom:0}
+.admin-row .who{flex:1 1 220px;min-width:0}
+.admin-row .who strong{word-break:break-all}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .side-account{margin-top:auto;padding:14px 6px 0;border-top:1px solid var(--line)}
 .side-account .who{font-size:.82rem;font-weight:700;word-break:break-all}
 .side-account .btn{margin-top:10px;width:100%;justify-content:center}
@@ -232,29 +253,42 @@ footer{color:var(--faint);font-size:.8rem;text-align:center;padding:34px 10px 6p
       <div class="logo" aria-hidden="true">R</div>
       <div><h1>Replio<span>AI</span></h1><p>Track Every Earning.<br>Manage Every Opportunity.</p></div>
     </div>
-    <h2 id="authTitle">Create your login</h2>
-    <p class="auth-sub" id="authSub">Set an email and password to lock this dashboard. Next time you open ReplioAI in this browser, you will log in with them.</p>
+    <div class="auth-status-icon" id="authStatusIcon" style="display:none" aria-hidden="true">⏳</div>
+    <h2 id="authTitle">Welcome back</h2>
+    <p class="auth-sub" id="authSub">Log in with your email and password to open your dashboard.</p>
     <form id="authForm" novalidate>
       <div id="authEmailWrap">
         <label for="authEmail">Email</label>
         <input type="email" id="authEmail" autocomplete="email" placeholder="you@example.com">
       </div>
       <div id="authPwWrap">
-        <label for="authPassword">Password</label>
+        <label for="authPassword" id="authPwLabel">Password</label>
         <div class="pw-wrap">
-          <input type="password" id="authPassword" autocomplete="new-password" placeholder="At least 6 characters">
+          <input type="password" id="authPassword" autocomplete="current-password" placeholder="At least 6 characters">
           <button type="button" class="btn sm ghost" id="togglePw" aria-label="Show or hide password">Show</button>
         </div>
       </div>
-      <div id="authConfirmWrap">
+      <div id="authConfirmWrap" style="display:none">
         <label for="authConfirm">Confirm password</label>
         <input type="password" id="authConfirm" autocomplete="new-password" placeholder="Type the password again">
       </div>
+      <div id="authCodeWrap" style="display:none">
+        <label for="authCode">6-digit code from your email</label>
+        <input type="text" id="authCode" inputmode="numeric" autocomplete="one-time-code"
+          maxlength="6" placeholder="······" aria-describedby="authSub">
+      </div>
       <p class="auth-error" id="authError" role="alert"></p>
-      <button type="submit" class="btn primary auth-submit" id="authSubmit">Create login &amp; open dashboard</button>
+      <p class="auth-info" id="authInfo" role="status"></p>
+      <button type="submit" class="btn primary auth-submit" id="authSubmit">Log in</button>
     </form>
-    <button type="button" class="auth-link" id="authAlt" style="display:none">Forgot password?</button>
-    <p class="small muted auth-note">This login lock is stored only in this browser on this device — your password is saved as a salted hash, never as plain text.</p>
+    <div class="auth-links">
+      <button type="button" class="auth-link" id="authToggle">New here? Create an account</button>
+      <button type="button" class="auth-link" id="authForgot">Forgot password?</button>
+      <button type="button" class="auth-link" id="authResend" style="display:none">Resend code</button>
+      <button type="button" class="auth-link" id="authBack" style="display:none">Back to login</button>
+      <button type="button" class="auth-link" id="authLogout" style="display:none">Log out</button>
+    </div>
+    <p class="small muted auth-note">Check your email — enter the 6-digit code, or click the confirmation link. Accounts then need <strong>admin approval</strong> before the dashboard opens.</p>
   </div>
 </div>
 <div class="scrim" id="scrim"></div>
@@ -268,6 +302,7 @@ footer{color:var(--faint);font-size:.8rem;text-align:center;padding:34px 10px 6p
     <div class="side-account">
       <div class="small muted">Signed in as</div>
       <div class="who" id="sideEmail">—</div>
+      <div class="small muted" id="sideRole"></div>
       <button class="btn sm" id="sideLogout">Log out</button>
     </div>
     <div class="side-foot">Read-only wallet label only — never enter a seed phrase or private key here.</div>
@@ -362,6 +397,7 @@ function seedState(){return {
 var state=seedState();
 var ui={view:"overview",chartRange:"monthly",search:{},filter:{},
   analytics:{from:"",to:"",category:"All",project:""},calCursor:null};
+var adminState={profiles:null,loading:false,error:""};
 
 /* ============ money ============ */
 function money(usd,opts){opts=opts||{};var cur=state.settings.currency,rate=num(state.settings.bdtRate)||124.5;
@@ -389,6 +425,7 @@ var ICONS={
  expenses:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/>',
  analytics:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ admin:'<path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
  settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'};
 function icon(name){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||"")+"</svg>"}
 
@@ -461,7 +498,7 @@ var COLLECTIONS={
 };
 var NAV=[["overview","Overview"],["airdrops","Airdrops"],["staking","Staking"],["nfts","NFTs"],
  ["ambassador","Ambassador Income"],["xincome","X Income"],["campaigns","Campaigns"],["other","Other Income"],
- ["expenses","Expenses"],["analytics","Analytics"],["calendar","Calendar"],["settings","Settings"]];
+ ["expenses","Expenses"],["analytics","Analytics"],["calendar","Calendar"],["admin","Admin Panel"],["settings","Settings"]];
 
 /* ============ calculations ============ */
 function sum(arr,fn){return arr.reduce(function(a,r){return a+fn(r)},0)}
@@ -572,9 +609,9 @@ function monthSeries(events,months){months=months||12;var now=new Date(),labels=
 function statCard(k,v,d,cls){return '<div class="card stat '+(cls||"")+'"><div class="k">'+esc(k)+
  '</div><div class="v">'+v+'</div><div class="d">'+d+"</div></div>"}
 function pillFor(status){var s=String(status||"").toLowerCase(),cls="grey";
- if(/claimed|completed|paid|received|active|sold|listed/.test(s))cls="green";
+ if(/approved|claimed|completed|paid|received|active|sold|listed/.test(s))cls="green";
  else if(/unclaimed|pending|unpaid|upcoming|farming|partially/.test(s))cls="amber";
- else if(/missed|cancelled|expired/.test(s))cls="red";
+ else if(/rejected|blocked|missed|cancelled|expired/.test(s))cls="red";
  else if(/snapshot|paused/.test(s))cls="purple";
  return '<span class="pill '+cls+'">'+esc(status)+"</span>"}
 function emptyState(title,text,cta){return '<div class="card empty"><div class="big" aria-hidden="true">◈</div><h4>'+
@@ -842,21 +879,58 @@ function viewCalendar(){
  return html;
 }
 
+function viewAdmin(){
+ if(!isAdminUser())return emptyState("Admin only",
+  "This panel is only available to the ReplioAI admin account.",
+  '<button class="btn primary" data-goto="overview">Back to overview</button>');
+ var profiles=adminState.profiles||[];
+ var count=function(s){return profiles.filter(function(p){return p.status===s}).length};
+ var html='<div class="grid stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+
+  statCard("Pending approval",count("pending"),"waiting for your decision")+
+  statCard("Approved users",count("approved"),"can open the dashboard")+
+  statCard("Rejected",count("rejected"),"no dashboard access")+
+  statCard("Blocked",count("blocked"),"access removed")+"</div>";
+ html+='<div class="section-head"><div><h3>User accounts</h3><p>'+
+  (adminState.loading?"Loading accounts…":profiles.length+" account(s) registered.")+
+  '</p></div><button class="btn" id="adminRefresh"'+(adminState.loading?" disabled":"")+">↻ Refresh</button></div>";
+ if(adminState.error)html+='<div class="notice" style="margin-bottom:16px">'+esc(adminState.error)+"</div>";
+ if(!profiles.length&&!adminState.loading)
+  return html+emptyState("No accounts yet","When someone registers and verifies their email code, they will appear here for approval.");
+ html+='<div class="card">'+profiles.map(function(p){
+  var self=currentUser&&p.id===currentUser.id;
+  var created=p.created_at?new Date(p.created_at).toLocaleDateString("en-GB",
+    {day:"numeric",month:"short",year:"numeric"}):"—";
+  var btns="";
+  if(!self){
+   if(p.status!=="approved")btns+='<button class="btn sm primary" data-admin-set="approved:'+p.id+'">'+
+     (p.status==="blocked"?"Unblock":"Approve")+"</button>";
+   if(p.status==="pending")btns+='<button class="btn sm" data-admin-set="rejected:'+p.id+'">Reject</button>';
+   if(p.status!=="blocked")btns+='<button class="btn sm danger" data-admin-set="blocked:'+p.id+'">Block</button>';
+  }
+  return '<div class="admin-row"><div class="who"><strong>'+esc(p.email||"—")+"</strong>"+
+   (self?' <span class="pill purple">You · Admin</span>':"")+
+   '<div class="small muted">Joined '+esc(created)+" · Role: "+esc(p.role||"user")+"</div></div>"+
+   pillFor(p.status||"pending")+
+   '<div class="admin-actions">'+btns+"</div></div>"}).join("")+"</div>";
+ return html;
+}
+
 function viewSettings(t){
  var s=state.settings;
  var priceRows=Object.keys(PRICE_SNAPSHOT.prices).map(function(sym){
   return '<div class="price-row"><strong>'+sym+'</strong><input type="number" step="any" min="0" data-price="'+sym+
    '" value="'+num(s.prices[sym])+'" aria-label="'+sym+' price in USD"></div>'}).join("");
- var account=loadAccount();
  return '<div class="settings-grid">'+
  '<div class="card"><h3 style="margin:0 0 4px">Login & account</h3>'+
  '<p class="small muted" style="margin:0 0 16px">Signed in as <strong style="color:var(--text)">'+
- esc(account?account.email:"—")+'</strong>. This login lock is stored only in this browser on this device.</p>'+
- '<label>Current password</label><input type="password" id="setCurPw" autocomplete="current-password">'+
- '<div style="height:12px"></div><label>New password</label><input type="password" id="setNewPw" autocomplete="new-password" placeholder="At least 6 characters">'+
+ esc(currentUser?currentUser.email:"—")+'</strong>'+
+ (currentProfile?" · "+esc(currentProfile.role||"user")+" · "+esc(currentProfile.status||""):"")+
+ '. Accounts verify their email (code or confirmation link) and are approved by the admin.</p>'+
+ '<label>New password</label><input type="password" id="setNewPw" autocomplete="new-password" placeholder="At least 6 characters">'+
  '<div style="height:12px"></div><label>Confirm new password</label><input type="password" id="setNewPw2" autocomplete="new-password">'+
  '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">'+
  '<button class="btn primary" id="changePw">Change password</button>'+
+ (isAdminUser()?'<button class="btn" data-goto="admin">Admin Panel</button>':"")+
  '<button class="btn" id="settingsLogout">Log out</button></div></div>'+
  '<div class="card"><h3 style="margin:0 0 4px">Profile & wallet</h3>'+
  '<p class="small muted" style="margin:0 0 16px">Optional and read-only. Never enter a seed phrase or private key.</p>'+
@@ -891,7 +965,9 @@ function viewSettings(t){
 
 /* ============ render ============ */
 var SUBS={overview:"Your entire Web3 financial world at a glance.",analytics:"Where the money comes from, where it goes, and how net worth grows.",
- calendar:"Claim deadlines, snapshots, TGEs, unlocks and expected payments.",settings:"Profile, prices, exports and backups."};
+ calendar:"Claim deadlines, snapshots, TGEs, unlocks and expected payments.",
+ admin:"Approve, reject or block registered users. Only approved accounts can open the dashboard.",
+ settings:"Profile, prices, exports and backups."};
 function render(){
  var t=totals(),view=ui.view;
  $$("#nav button").forEach(function(b){b.classList.toggle("active",b.dataset.view===view)});
@@ -904,6 +980,7 @@ function render(){
  if(view==="overview")html=viewOverview(t);
  else if(view==="analytics")html=viewAnalytics(t);
  else if(view==="calendar")html=viewCalendar();
+ else if(view==="admin")html=viewAdmin();
  else if(view==="settings")html=viewSettings(t);
  else html=viewCollection(view,t);
  $("#app").innerHTML=html;
@@ -912,7 +989,8 @@ function render(){
  bindView();
 }
 function goto(view){ui.view=view;$("#sidebar").classList.remove("open");$("#scrim").classList.remove("open");
- render();window.scrollTo({top:0,behavior:"smooth"})}
+ render();window.scrollTo({top:0,behavior:"smooth"});
+ if(view==="admin")loadAdminProfiles(false)}
 
 /* ============ modal CRUD ============ */
 function openSheet(html){$("#sheet").innerHTML=html;$("#overlay").classList.add("open");
@@ -1059,17 +1137,19 @@ function bindView(){
   state.settings.bdtRate=num($("#setRate").value)||state.settings.bdtRate;
   toast("Settings saved ✓");render()};
  if($("#settingsLogout"))$("#settingsLogout").onclick=logout;
+ if($("#adminRefresh"))$("#adminRefresh").onclick=function(){loadAdminProfiles(true)};
+ $$("[data-admin-set]").forEach(function(b){b.onclick=function(){
+  var p=b.dataset.adminSet.split(":");setUserStatus(p[1],p[0],b)}});
  if($("#changePw"))$("#changePw").onclick=function(){
-  var account=loadAccount();if(!account){toast("No login found in this browser.");return}
-  var cur=$("#setCurPw").value,next=$("#setNewPw").value,next2=$("#setNewPw2").value;
+  var next=$("#setNewPw").value,next2=$("#setNewPw2").value,btn=this;
   if(next.length<6){toast("New password must be at least 6 characters.");return}
   if(next!==next2){toast("New passwords do not match.");return}
-  hashPassword(cur,account.salt).then(function(hash){
-   if(hash!==account.hash){toast("Current password is incorrect.");return}
-   var salt=randomSalt();
-   hashPassword(next,salt).then(function(newHash){
-    saveAccount({email:account.email,salt:salt,hash:newHash,createdAt:account.createdAt});
-    toast("Password changed ✓");render()})})};
+  btn.disabled=true;
+  sb.auth.updateUser({password:next}).then(function(res){
+   btn.disabled=false;
+   if(res.error){toast(friendlyAuthError(res.error));return}
+   toast("Password changed ✓");render()}).catch(function(){
+   btn.disabled=false;toast("Could not change the password. Check your connection and try again.")})};
  if($("#savePrices"))$("#savePrices").onclick=function(){
   $$("[data-price]").forEach(function(inp){var sym=inp.dataset.price;
    state.settings.prices[sym]=num(inp.value);
@@ -1091,112 +1171,299 @@ function bindView(){
     toast("All records deleted");render()})};
 }
 
-/* ============ login (email + password, this browser only) ============ */
-var AUTH_KEY="replioai.account.v1",SESSION_KEY="replioai.session.v1";
-var memStore={};
-function storeGet(store,key){try{return window[store].getItem(key)}catch(e){return memStore[store+":"+key]||null}}
-function storeSet(store,key,val){try{window[store].setItem(key,val)}catch(e){memStore[store+":"+key]=val}}
-function storeDel(store,key){try{window[store].removeItem(key)}catch(e){delete memStore[store+":"+key]}}
-function loadAccount(){try{var a=JSON.parse(storeGet("localStorage",AUTH_KEY)||"null");
- return a&&a.email&&a.salt&&a.hash?a:null}catch(e){return null}}
-function saveAccount(a){storeSet("localStorage",AUTH_KEY,JSON.stringify(a))}
-function randomSalt(){var out="";
- try{var b=new Uint8Array(16);crypto.getRandomValues(b);
-  b.forEach(function(x){out+=x.toString(16).padStart(2,"0")});return out}catch(e){}
- for(var i=0;i<32;i++)out+="0123456789abcdef"[Math.floor(Math.random()*16)];return out}
-function hashPassword(password,salt){
- var text=salt+"::"+password;
- if(window.crypto&&crypto.subtle&&window.TextEncoder){
-  return crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)).then(function(buf){
-   return Array.prototype.map.call(new Uint8Array(buf),function(x){
-    return x.toString(16).padStart(2,"0")}).join("")}).catch(function(){return fallbackHash(text)})}
- return Promise.resolve(fallbackHash(text))}
-function fallbackHash(text){var h1=0x811c9dc5,h2=0x01000193,out="";
- for(var round=0;round<2000;round++)for(var i=0;i<text.length;i++){
-  h1=Math.imul(h1^text.charCodeAt(i),0x01000193)>>>0;
-  h2=Math.imul(h2+text.charCodeAt(i)+round,0x85ebca6b)>>>0}
- return (h1.toString(16).padStart(8,"0")+h2.toString(16).padStart(8,"0")).repeat(4)}
-var authMode="setup";
+/* ============ auth (Supabase: email code + admin approval) ============ */
+var SUPABASE_URL="https://vpfwityyyafiylalnnus.supabase.co";
+var SUPABASE_KEY="sb_publishable_9UZP0-dX7t7GU_38JU-v5g_SJ1TTclr";
+var ADMIN_EMAIL="shorol870@gmail.com";
+var sb=(window.supabase&&window.supabase.createClient)
+ ?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+var currentUser=null,currentProfile=null,pendingEmail="",authMode="login";
+function isAdminUser(){
+ return !!(currentUser&&((currentProfile&&currentProfile.role==="admin")||
+  String(currentUser.email||"").toLowerCase()===ADMIN_EMAIL))}
+function validEmail(email){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)}
+function friendlyAuthError(err){
+ var m=String((err&&err.message)||err||"Something went wrong. Please try again.");
+ if(/invalid login credentials/i.test(m))return "Email or password is incorrect. Please try again.";
+ if(/email not confirmed/i.test(m))return "Your email is not verified yet — check your email and enter the 6-digit code, or click the confirmation link. You can also resend it below.";
+ if(/already registered|already exists|user already/i.test(m))return "This email is already registered. Log in instead, or use Forgot password.";
+ if(/token has expired|expired|invalid.*(token|otp|code)/i.test(m))return "That code is wrong or has expired. Check the latest email, or resend a new code.";
+ if(/rate limit|too many|security purposes/i.test(m))return "Too many attempts — please wait a minute, then try again.";
+ if(/password/i.test(m)&&/at least|weak|short/i.test(m))return "Password is too weak — use at least 6 characters.";
+ if(/failed to fetch|network/i.test(m))return "Could not reach the login server. Check your internet connection and try again.";
+ return m}
 function authError(msg){var e=$("#authError");e.textContent=msg||"";
  e.classList.toggle("show",!!msg)}
-function setAuthMode(mode){authMode=mode;authError("");
- var account=loadAccount();
- $("#authPwWrap").style.display=mode==="reset"?"none":"";
- $("#authConfirmWrap").style.display=mode==="setup"?"":"none";
- $("#authAlt").style.display=mode==="setup"?"none":"";
- if(mode==="setup"){
-  $("#authTitle").textContent="Create your login";
-  $("#authSub").textContent="Set an email and password to lock this dashboard. Next time you open ReplioAI in this browser, you will log in with them.";
-  $("#authSubmit").textContent="Create login & open dashboard";
-  $("#authPassword").autocomplete="new-password";
- }else if(mode==="login"){
+function authInfo(msg){var e=$("#authInfo");e.textContent=msg||"";
+ e.classList.toggle("show",!!msg)}
+function setAuthMode(mode,keepMsg){authMode=mode;
+ if(!keepMsg){authError("");authInfo("")}
+ var show=function(id,on){$(id).style.display=on?"":"none"};
+ show("#authStatusIcon",mode==="status");
+ show("#authEmailWrap",mode!=="status"&&mode!=="newpassword");
+ show("#authPwWrap",mode==="login"||mode==="register"||mode==="newpassword");
+ show("#authConfirmWrap",mode==="register"||mode==="newpassword");
+ show("#authCodeWrap",mode==="verify");
+ show("#authToggle",mode==="login"||mode==="register");
+ show("#authForgot",mode==="login");
+ show("#authResend",mode==="verify");
+ show("#authBack",mode==="verify"||mode==="forgot"||mode==="newpassword");
+ show("#authLogout",mode==="status");
+ $("#authToggle").textContent=mode==="register"
+  ?"Already have an account? Log in":"New here? Create an account";
+ $("#authPwLabel").textContent=mode==="newpassword"?"New password":"Password";
+ $("#authPassword").autocomplete=mode==="login"?"current-password":"new-password";
+ if(mode==="login"){
   $("#authTitle").textContent="Welcome back";
   $("#authSub").textContent="Log in with your email and password to open your dashboard.";
   $("#authSubmit").textContent="Log in";
-  $("#authAlt").textContent="Forgot password?";
-  $("#authPassword").autocomplete="current-password";
-  if(account)$("#authEmail").value=account.email;
- }else{
-  $("#authTitle").textContent="Reset this login";
-  $("#authSub").textContent="The login lock lives only in this browser, so it cannot be emailed back. Resetting removes the saved email and password from this browser and lets you create a new login. Your records in this tab are not deleted.";
-  $("#authSubmit").textContent="Remove lock & create a new login";
-  $("#authAlt").textContent="Back to login";
+ }else if(mode==="register"){
+  $("#authTitle").textContent="Create your account";
+  $("#authSub").textContent="Register with your email and password. Check your email — enter the 6-digit code, or click the confirmation link. Then the admin approves your account.";
+  $("#authSubmit").textContent="Register & send code";
+ }else if(mode==="verify"){
+  $("#authTitle").textContent="Check your email";
+  $("#authSub").textContent="Check your email ("+(pendingEmail||"your inbox")+
+   ") — enter the 6-digit code here, or click the confirmation link in the email. After verifying, the admin must approve you before the dashboard opens.";
+  $("#authSubmit").textContent="Verify code";
+ }else if(mode==="forgot"){
+  $("#authTitle").textContent="Forgot your password?";
+  $("#authSub").textContent="Enter your account email and we will send you a password reset link.";
+  $("#authSubmit").textContent="Send reset link";
+ }else if(mode==="newpassword"){
+  $("#authTitle").textContent="Set a new password";
+  $("#authSub").textContent="Choose a new password for your ReplioAI account.";
+  $("#authSubmit").textContent="Save new password";
  }
- $("#authPassword").value="";$("#authConfirm").value="";
- var first=mode==="reset"?$("#authSubmit"):($("#authEmail").value?$("#authPassword"):$("#authEmail"));
- if(first)first.focus()}
-function showAuth(){var account=loadAccount();
+ if(mode!=="status"){$("#authPassword").value="";$("#authConfirm").value="";$("#authCode").value=""}
+ var first=mode==="verify"?$("#authCode")
+  :mode==="status"?$("#authSubmit")
+  :mode==="newpassword"?$("#authPassword")
+  :($("#authEmail").value?$("#authPassword"):$("#authEmail"));
+ if(first&&$("#authScreen").classList.contains("open"))first.focus()}
+function showStatusScreen(profile){
+ var status=(profile&&profile.status)||"pending";
+ var copy={
+  pending:["⏳","Pending admin approval",
+   "Your email is verified ✓. Your account is now waiting for the admin ("+ADMIN_EMAIL+
+   ") to approve it. Once approved, tap the button below or log in again and your dashboard will open."],
+  rejected:["🚫","Account not approved",
+   "The admin has not approved this account, so the dashboard cannot open. If you think this is a mistake, contact the admin ("+ADMIN_EMAIL+")."],
+  blocked:["⛔","Account blocked",
+   "This account has been blocked by the admin and cannot open the dashboard. Contact the admin ("+ADMIN_EMAIL+") if you need access restored."]};
+ var c=copy[status]||copy.pending;
  $("#authScreen").classList.add("open");
- setAuthMode(account?"login":"setup")}
+ setAuthMode("status");
+ $("#authStatusIcon").textContent=c[0];
+ $("#authTitle").textContent=c[1];
+ $("#authSub").textContent=c[2];
+ $("#authSubmit").textContent=status==="pending"?"Check approval status":"Check again";
+ updateAccountUI()}
+function showAuth(mode){
+ $("#authScreen").classList.add("open");
+ setAuthMode(mode||"login");
+ updateAccountUI()}
 function hideAuth(){$("#authScreen").classList.remove("open");updateAccountUI()}
-function updateAccountUI(){var account=loadAccount();
- $("#sideEmail").textContent=account?account.email:"—"}
-function validEmail(email){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)}
+function updateAccountUI(){
+ $("#sideEmail").textContent=currentUser?currentUser.email:"—";
+ $("#sideRole").textContent=currentUser
+  ?(isAdminUser()?"Admin":((currentProfile&&currentProfile.status)||"")):"";
+ var adminBtn=$('#nav button[data-view="admin"]');
+ if(adminBtn)adminBtn.style.display=isAdminUser()?"":"none";
+ updateAdminBadge()}
+function updateAdminBadge(){
+ var badge=$("#adminBadge");if(!badge)return;
+ var pending=(adminState.profiles||[]).filter(function(p){return p.status==="pending"}).length;
+ badge.textContent=pending;badge.classList.toggle("show",isAdminUser()&&pending>0)}
+function fetchProfile(user,attempt){
+ attempt=attempt||0;
+ return sb.from("profiles").select("id,email,status,role,created_at")
+  .eq("id",user.id).maybeSingle().then(function(res){
+   if(res.error)throw res.error;
+   if(!res.data&&attempt<3)
+    return new Promise(function(r){setTimeout(r,700)}).then(function(){
+     return fetchProfile(user,attempt+1)});
+   return res.data})}
+var enteringPromise=null,enteringFor=null;
+function enterWithUser(user){
+ if(enteringPromise&&enteringFor===user.id)return enteringPromise;
+ currentUser=user;enteringFor=user.id;
+ enteringPromise=fetchProfile(user).then(function(profile){
+  currentProfile=profile;
+  if(isAdminUser()||(profile&&profile.status==="approved")){
+   hideAuth();render();
+   if(isAdminUser())loadAdminProfiles(false);
+   return true}
+  showStatusScreen(profile);
+  return false}).catch(function(err){
+  currentProfile=null;
+  if(String(user.email||"").toLowerCase()===ADMIN_EMAIL){
+   hideAuth();render();loadAdminProfiles(false);return true}
+  showStatusScreen(null);
+  authError("We could not load your approval status ("+friendlyAuthError(err)+
+   "). Tap “Check approval status” to try again.");
+  return false});
+ enteringPromise.then(function(){enteringPromise=null;enteringFor=null},
+  function(){enteringPromise=null;enteringFor=null});
+ return enteringPromise}
+function loadAdminProfiles(rerender){
+ if(!sb||!isAdminUser())return Promise.resolve();
+ adminState.loading=true;adminState.error="";
+ if(rerender&&ui.view==="admin")render();
+ return sb.from("profiles").select("id,email,status,role,created_at")
+  .order("created_at",{ascending:true}).then(function(res){
+   adminState.loading=false;
+   if(res.error){adminState.error="Could not load user accounts: "+friendlyAuthError(res.error)}
+   else adminState.profiles=res.data||[];
+   updateAdminBadge();
+   if(ui.view==="admin")render();
+  }).catch(function(err){
+   adminState.loading=false;
+   adminState.error="Could not load user accounts: "+friendlyAuthError(err);
+   if(ui.view==="admin")render()})}
+function setUserStatus(id,status,btn){
+ var profile=(adminState.profiles||[]).filter(function(p){return p.id===id})[0];
+ if(btn)btn.disabled=true;
+ sb.from("profiles").update({status:status}).eq("id",id).then(function(res){
+  if(res.error){if(btn)btn.disabled=false;
+   toast("Could not update: "+friendlyAuthError(res.error));return}
+  if(profile)profile.status=status;
+  toast((profile?profile.email:"User")+" → "+status+" ✓");
+  updateAdminBadge();render();
+  loadAdminProfiles(false);
+ }).catch(function(err){if(btn)btn.disabled=false;
+  toast("Could not update: "+friendlyAuthError(err))})}
+function logout(){
+ var done=function(){
+  currentUser=null;currentProfile=null;
+  adminState={profiles:null,loading:false,error:""};
+  ui.view="overview";render();
+  $("#sidebar").classList.remove("open");$("#scrim").classList.remove("open");
+  closeSheet();showAuth("login");toast("Logged out")};
+ if(sb)sb.auth.signOut().then(done).catch(done);else done()}
 function setupAuth(){
  $("#togglePw").onclick=function(){var inp=$("#authPassword");
   var show=inp.type==="password";inp.type=show?"text":"password";
   this.textContent=show?"Hide":"Show";inp.focus()};
- $("#authAlt").onclick=function(){setAuthMode(authMode==="reset"?"login":"reset")};
- $("#authForm").onsubmit=function(e){e.preventDefault();authError("");
+ $("#authToggle").onclick=function(){
+  setAuthMode(authMode==="register"?"login":"register")};
+ $("#authForgot").onclick=function(){setAuthMode("forgot")};
+ $("#authBack").onclick=function(){setAuthMode("login")};
+ $("#authLogout").onclick=logout;
+ $("#authResend").onclick=function(){
+  if(!sb){authError("The login service could not load. Check your internet connection and reload the page.");return}
+  var btn=this;btn.disabled=true;authError("");authInfo("");
+  sb.auth.resend({type:"signup",email:pendingEmail}).then(function(res){
+   btn.disabled=false;
+   if(res.error){authError(friendlyAuthError(res.error));return}
+   authInfo("A new confirmation email was sent to "+pendingEmail+" — enter the 6-digit code, or click the confirmation link.");
+   $("#authCode").focus()}).catch(function(err){
+   btn.disabled=false;authError(friendlyAuthError(err))})};
+ $("#authForm").onsubmit=function(e){e.preventDefault();authError("");authInfo("");
+  if(!sb){authError("The login service could not load. Check your internet connection and reload the page.");return}
   var email=$("#authEmail").value.trim().toLowerCase();
   var password=$("#authPassword").value;
-  var btn=$("#authSubmit");btn.disabled=true;
-  function done(){btn.disabled=false}
-  if(authMode==="reset"){
-   storeDel("localStorage",AUTH_KEY);storeDel("sessionStorage",SESSION_KEY);
-   done();setAuthMode("setup");toast("Login lock removed — create a new login.");return}
-  if(!validEmail(email)){done();authError("Please enter a valid email address.");$("#authEmail").focus();return}
-  if(password.length<6){done();authError("Password must be at least 6 characters.");$("#authPassword").focus();return}
-  if(authMode==="setup"){
-   if(password!==$("#authConfirm").value){done();
-    authError("Passwords do not match. Type the same password in both boxes.");
-    $("#authConfirm").focus();return}
-   var salt=randomSalt();
-   hashPassword(password,salt).then(function(hash){
-    saveAccount({email:email,salt:salt,hash:hash,createdAt:new Date().toISOString()});
-    storeSet("sessionStorage",SESSION_KEY,email);
-    done();hideAuth();toast("Login created ✓ Welcome to ReplioAI")});
+  var btn=$("#authSubmit"),label=btn.textContent;
+  function busy(on){btn.disabled=on;btn.textContent=on?"Please wait…":label}
+  function fail(msg,focusEl){busy(false);authError(msg);if(focusEl)focusEl.focus()}
+  if(authMode==="status"){
+   if(!currentUser){showAuth("login");return}
+   busy(true);
+   enterWithUser(currentUser).then(function(entered){
+    busy(false);
+    if(entered)toast("Approved ✓ Welcome to ReplioAI")});
    return}
-  var account=loadAccount();
-  if(!account){done();setAuthMode("setup");return}
-  hashPassword(password,account.salt).then(function(hash){
-   done();
-   if(email===account.email&&hash===account.hash){
-    storeSet("sessionStorage",SESSION_KEY,email);
-    hideAuth();toast("Welcome back ✓")}
-   else{authError("Email or password is incorrect. Please try again.");
-    $("#authPassword").value="";$("#authPassword").focus()}})};
- var account=loadAccount();
- if(account&&storeGet("sessionStorage",SESSION_KEY)===account.email)hideAuth();
- else showAuth();
+  if(authMode!=="newpassword"&&authMode!=="verify"&&!validEmail(email)){
+   fail("Please enter a valid email address.",$("#authEmail"));return}
+  if((authMode==="login"||authMode==="register"||authMode==="newpassword")&&password.length<6){
+   fail("Password must be at least 6 characters.",$("#authPassword"));return}
+  if((authMode==="register"||authMode==="newpassword")&&password!==$("#authConfirm").value){
+   fail("Passwords do not match. Type the same password in both boxes.",$("#authConfirm"));return}
+  busy(true);
+  if(authMode==="register"){
+   sb.auth.signUp({email:email,password:password}).then(function(res){
+    busy(false);
+    if(res.error){fail(friendlyAuthError(res.error));return}
+    var identities=res.data&&res.data.user&&res.data.user.identities;
+    if(identities&&identities.length===0){
+     fail("This email is already registered. Log in instead, or use Forgot password.");return}
+    pendingEmail=email;
+    if(res.data&&res.data.session&&res.data.user){
+     enterWithUser(res.data.user);return}
+    setAuthMode("verify");
+    authInfo("Account created — check "+email+": enter the 6-digit code, or click the confirmation link.");
+   }).catch(function(err){fail(friendlyAuthError(err))});
+   return}
+  if(authMode==="verify"){
+   var code=$("#authCode").value.replace(/\D/g,"");
+   if(code.length!==6){fail("Enter the 6-digit code from your email.",$("#authCode"));return}
+   sb.auth.verifyOtp({email:pendingEmail,token:code,type:"signup"}).then(function(res){
+    busy(false);
+    if(res.error){fail(friendlyAuthError(res.error),$("#authCode"));return}
+    var user=res.data&&res.data.user;
+    if(user){enterWithUser(user);return}
+    sb.auth.getUser().then(function(g){
+     if(g.data&&g.data.user)enterWithUser(g.data.user);
+     else{setAuthMode("login");
+      authInfo("Email verified ✓ Log in — your account then needs admin approval.")}});
+   }).catch(function(err){fail(friendlyAuthError(err))});
+   return}
+  if(authMode==="forgot"){
+   sb.auth.resetPasswordForEmail(email).then(function(res){
+    busy(false);
+    if(res.error){fail(friendlyAuthError(res.error));return}
+    authInfo("If an account exists for "+email+", a password reset link is on its way. Open it, then set a new password.");
+   }).catch(function(err){fail(friendlyAuthError(err))});
+   return}
+  if(authMode==="newpassword"){
+   sb.auth.updateUser({password:password}).then(function(res){
+    busy(false);
+    if(res.error){fail(friendlyAuthError(res.error));return}
+    toast("Password updated ✓");
+    if(res.data&&res.data.user)enterWithUser(res.data.user);
+    else showAuth("login");
+   }).catch(function(err){fail(friendlyAuthError(err))});
+   return}
+  /* login */
+  sb.auth.signInWithPassword({email:email,password:password}).then(function(res){
+   busy(false);
+   if(res.error){
+    if(/email not confirmed/i.test(res.error.message||"")){
+     pendingEmail=email;setAuthMode("verify");
+     authError("Your email is not verified yet. Check your email — enter the 6-digit code, or click the confirmation link. You can also resend it.");
+     return}
+    fail(friendlyAuthError(res.error),$("#authPassword"));return}
+   enterWithUser(res.data.user).then(function(entered){
+    if(entered)toast("Welcome back ✓")});
+  }).catch(function(err){fail(friendlyAuthError(err))})};
+ /* restore session / handle password-recovery link */
+ if(!sb){showAuth("login");
+  authError("The login service could not load. Check your internet connection and reload the page.");
+  updateAccountUI();return}
+ var recovery=/type=recovery/.test(window.location.hash||"");
+ /* confirmation-link return: Supabase parses the URL and fires SIGNED_IN */
+ sb.auth.onAuthStateChange(function(event,session){
+  if(event==="PASSWORD_RECOVERY"&&session&&session.user){
+   currentUser=session.user;showAuth("newpassword");return}
+  if(event==="SIGNED_IN"&&session&&session.user&&
+     $("#authScreen").classList.contains("open")&&authMode!=="newpassword")
+   enterWithUser(session.user)});
+ sb.auth.getSession().then(function(res){
+  var session=res.data&&res.data.session;
+  if(session&&session.user){
+   currentUser=session.user;
+   if(recovery){showAuth("newpassword");return}
+   enterWithUser(session.user);
+  }else showAuth("login");
+ }).catch(function(){showAuth("login")});
  updateAccountUI()}
-function logout(){storeDel("sessionStorage",SESSION_KEY);
- $("#sidebar").classList.remove("open");$("#scrim").classList.remove("open");
- closeSheet();showAuth();toast("Logged out")}
 
 /* ============ init ============ */
 $("#nav").innerHTML=NAV.map(function(n){
- return '<button data-view="'+n[0]+'">'+icon(n[0])+"<span>"+n[1]+"</span></button>"}).join("");
+ return '<button data-view="'+n[0]+'"'+(n[0]==="admin"?' style="display:none"':"")+">"+
+  icon(n[0])+"<span>"+n[1]+"</span>"+
+  (n[0]==="admin"?'<span class="nav-badge" id="adminBadge" aria-label="Pending approvals"></span>':"")+
+  "</button>"}).join("");
 $$("#nav button").forEach(function(b){b.onclick=function(){goto(b.dataset.view)}});
 $$("#currencySeg button").forEach(function(b){b.onclick=function(){
  state.settings.currency=b.dataset.cur;render()}});
