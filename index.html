@@ -10,6 +10,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script>
+/* Admin lives on its own page (admin.html), separate from this dashboard.
+   Old #admin links go straight there. Only the exact fragment matches, so
+   Supabase auth fragments in the URL are left untouched. */
+if(/^#\/?admin\/?$/.test(window.location.hash||""))window.location.replace("admin.html");
+window.addEventListener("hashchange",function(){
+  if(/^#\/?admin\/?$/.test(window.location.hash||""))window.location.replace("admin.html")});
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <style>
@@ -202,14 +210,6 @@ label{font-size:.8rem;font-weight:700;color:var(--muted);display:block;margin-bo
 .auth-status-icon{width:64px;height:64px;margin:2px auto 16px;border-radius:20px;display:grid;place-items:center;
   font-size:1.8rem;background:linear-gradient(130deg,rgba(47,123,255,.25),rgba(139,92,246,.25));
   border:1px solid var(--line)}
-.nav-badge{margin-left:auto;background:var(--amber);color:#1a1205;font-size:.72rem;font-weight:800;
-  min-width:22px;height:22px;padding:0 6px;border-radius:999px;display:none;place-items:center}
-.nav-badge.show{display:grid}
-.admin-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
-.admin-row:last-child{border-bottom:0}
-.admin-row .who{flex:1 1 220px;min-width:0}
-.admin-row .who strong{word-break:break-all}
-.admin-actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .side-account{margin-top:auto;padding:14px 6px 0;border-top:1px solid var(--line)}
 .side-account .who{font-size:.82rem;font-weight:700;word-break:break-all}
@@ -397,7 +397,6 @@ function seedState(){return {
 var state=seedState();
 var ui={view:"overview",chartRange:"monthly",search:{},filter:{},
   analytics:{from:"",to:"",category:"All",project:""},calCursor:null};
-var adminState={profiles:null,loading:false,error:""};
 
 /* ============ money ============ */
 function money(usd,opts){opts=opts||{};var cur=state.settings.currency,rate=num(state.settings.bdtRate)||124.5;
@@ -425,7 +424,6 @@ var ICONS={
  expenses:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/>',
  analytics:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
- admin:'<path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
  settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'};
 function icon(name){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||"")+"</svg>"}
 
@@ -498,7 +496,7 @@ var COLLECTIONS={
 };
 var NAV=[["overview","Overview"],["airdrops","Airdrops"],["staking","Staking"],["nfts","NFTs"],
  ["ambassador","Ambassador Income"],["xincome","X Income"],["campaigns","Campaigns"],["other","Other Income"],
- ["expenses","Expenses"],["analytics","Analytics"],["calendar","Calendar"],["admin","Admin Panel"],["settings","Settings"]];
+ ["expenses","Expenses"],["analytics","Analytics"],["calendar","Calendar"],["settings","Settings"]];
 
 /* ============ calculations ============ */
 function sum(arr,fn){return arr.reduce(function(a,r){return a+fn(r)},0)}
@@ -879,42 +877,6 @@ function viewCalendar(){
  return html;
 }
 
-function viewAdmin(){
- if(!isAdminUser())return emptyState("Admin only",
-  "This panel is only available to the ReplioAI admin account.",
-  '<button class="btn primary" data-goto="overview">Back to overview</button>');
- var profiles=adminState.profiles||[];
- var count=function(s){return profiles.filter(function(p){return p.status===s}).length};
- var html='<div class="grid stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+
-  statCard("Pending approval",count("pending"),"waiting for your decision")+
-  statCard("Approved users",count("approved"),"can open the dashboard")+
-  statCard("Rejected",count("rejected"),"no dashboard access")+
-  statCard("Blocked",count("blocked"),"access removed")+"</div>";
- html+='<div class="section-head"><div><h3>User accounts</h3><p>'+
-  (adminState.loading?"Loading accounts…":profiles.length+" account(s) registered.")+
-  '</p></div><button class="btn" id="adminRefresh"'+(adminState.loading?" disabled":"")+">↻ Refresh</button></div>";
- if(adminState.error)html+='<div class="notice" style="margin-bottom:16px">'+esc(adminState.error)+"</div>";
- if(!profiles.length&&!adminState.loading)
-  return html+emptyState("No accounts yet","When someone registers and verifies their email code, they will appear here for approval.");
- html+='<div class="card">'+profiles.map(function(p){
-  var self=currentUser&&p.id===currentUser.id;
-  var created=p.created_at?new Date(p.created_at).toLocaleDateString("en-GB",
-    {day:"numeric",month:"short",year:"numeric"}):"—";
-  var btns="";
-  if(!self){
-   if(p.status!=="approved")btns+='<button class="btn sm primary" data-admin-set="approved:'+p.id+'">'+
-     (p.status==="blocked"?"Unblock":"Approve")+"</button>";
-   if(p.status==="pending")btns+='<button class="btn sm" data-admin-set="rejected:'+p.id+'">Reject</button>';
-   if(p.status!=="blocked")btns+='<button class="btn sm danger" data-admin-set="blocked:'+p.id+'">Block</button>';
-  }
-  return '<div class="admin-row"><div class="who"><strong>'+esc(p.email||"—")+"</strong>"+
-   (self?' <span class="pill purple">You · Admin</span>':"")+
-   '<div class="small muted">Joined '+esc(created)+" · Role: "+esc(p.role||"user")+"</div></div>"+
-   pillFor(p.status||"pending")+
-   '<div class="admin-actions">'+btns+"</div></div>"}).join("")+"</div>";
- return html;
-}
-
 function viewSettings(t){
  var s=state.settings;
  var priceRows=Object.keys(PRICE_SNAPSHOT.prices).map(function(sym){
@@ -930,7 +892,6 @@ function viewSettings(t){
  '<div style="height:12px"></div><label>Confirm new password</label><input type="password" id="setNewPw2" autocomplete="new-password">'+
  '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">'+
  '<button class="btn primary" id="changePw">Change password</button>'+
- (isAdminUser()?'<button class="btn" data-goto="admin">Admin Panel</button>':"")+
  '<button class="btn" id="settingsLogout">Log out</button></div></div>'+
  '<div class="card"><h3 style="margin:0 0 4px">Profile & wallet</h3>'+
  '<p class="small muted" style="margin:0 0 16px">Optional and read-only. Never enter a seed phrase or private key.</p>'+
@@ -966,7 +927,6 @@ function viewSettings(t){
 /* ============ render ============ */
 var SUBS={overview:"Your entire Web3 financial world at a glance.",analytics:"Where the money comes from, where it goes, and how net worth grows.",
  calendar:"Claim deadlines, snapshots, TGEs, unlocks and expected payments.",
- admin:"Approve, reject or block registered users. Only approved accounts can open the dashboard.",
  settings:"Profile, prices, exports and backups."};
 function render(){
  var t=totals(),view=ui.view;
@@ -980,7 +940,6 @@ function render(){
  if(view==="overview")html=viewOverview(t);
  else if(view==="analytics")html=viewAnalytics(t);
  else if(view==="calendar")html=viewCalendar();
- else if(view==="admin")html=viewAdmin();
  else if(view==="settings")html=viewSettings(t);
  else html=viewCollection(view,t);
  $("#app").innerHTML=html;
@@ -988,24 +947,10 @@ function render(){
   " BDT · Wallet: "+(state.settings.walletLabel||"not set")+" (read-only)";
  bindView();
 }
-/* Admin Panel deep link: opening the page with #admin lands on the Admin
-   Panel after login/approval; navigating there sets the hash so the link
-   can be copied, and leaving clears it. Only the exact #admin fragment is
-   treated as a route, so Supabase auth fragments are left untouched. */
-function wantsAdmin(){return /^#\/?admin\/?$/.test(window.location.hash||"")}
-function applyAdminHash(){if(wantsAdmin())ui.view="admin"}
-function goto(view){ui.view=view;$("#sidebar").classList.remove("open");$("#scrim").classList.remove("open");
- if(view==="admin"){if(!wantsAdmin())window.location.hash="admin"}
- else if(wantsAdmin())
-  history.replaceState(null,"",window.location.pathname+window.location.search);
- render();window.scrollTo({top:0,behavior:"smooth"});
- if(view==="admin")loadAdminProfiles(false)}
-window.addEventListener("hashchange",function(){
- /* While the login/approval screen is up, keep the hash untouched —
-    enterWithUser() honours #admin once the account is let in. */
- if($("#authScreen").classList.contains("open"))return;
- if(wantsAdmin()){if(ui.view!=="admin")goto("admin")}
- else if(ui.view==="admin")goto("overview")});
+function goto(view){
+ if(view==="admin"){window.location.replace("admin.html");return}
+ ui.view=view;$("#sidebar").classList.remove("open");$("#scrim").classList.remove("open");
+ render();window.scrollTo({top:0,behavior:"smooth"})}
 
 /* ============ modal CRUD ============ */
 function openSheet(html){$("#sheet").innerHTML=html;$("#overlay").classList.add("open");
@@ -1152,9 +1097,6 @@ function bindView(){
   state.settings.bdtRate=num($("#setRate").value)||state.settings.bdtRate;
   toast("Settings saved ✓");render()};
  if($("#settingsLogout"))$("#settingsLogout").onclick=logout;
- if($("#adminRefresh"))$("#adminRefresh").onclick=function(){loadAdminProfiles(true)};
- $$("[data-admin-set]").forEach(function(b){b.onclick=function(){
-  var p=b.dataset.adminSet.split(":");setUserStatus(p[1],p[0],b)}});
  if($("#changePw"))$("#changePw").onclick=function(){
   var next=$("#setNewPw").value,next2=$("#setNewPw2").value,btn=this;
   if(next.length<6){toast("New password must be at least 6 characters.");return}
@@ -1283,13 +1225,7 @@ function updateAccountUI(){
  $("#sideEmail").textContent=currentUser?currentUser.email:"—";
  $("#sideRole").textContent=currentUser
   ?(isAdminUser()?"Admin":((currentProfile&&currentProfile.status)||"")):"";
- var adminBtn=$('#nav button[data-view="admin"]');
- if(adminBtn)adminBtn.style.display=isAdminUser()?"":"none";
- updateAdminBadge()}
-function updateAdminBadge(){
- var badge=$("#adminBadge");if(!badge)return;
- var pending=(adminState.profiles||[]).filter(function(p){return p.status==="pending"}).length;
- badge.textContent=pending;badge.classList.toggle("show",isAdminUser()&&pending>0)}
+}
 function fetchProfile(user,attempt){
  attempt=attempt||0;
  return sb.from("profiles").select("id,email,status,role,created_at")
@@ -1306,14 +1242,13 @@ function enterWithUser(user){
  enteringPromise=fetchProfile(user).then(function(profile){
   currentProfile=profile;
   if(isAdminUser()||(profile&&profile.status==="approved")){
-   applyAdminHash();hideAuth();render();
-   if(isAdminUser())loadAdminProfiles(false);
+   hideAuth();render();
    return true}
   showStatusScreen(profile);
   return false}).catch(function(err){
   currentProfile=null;
   if(String(user.email||"").toLowerCase()===ADMIN_EMAIL){
-   applyAdminHash();hideAuth();render();loadAdminProfiles(false);return true}
+   hideAuth();render();return true}
   showStatusScreen(null);
   authError("We could not load your approval status ("+friendlyAuthError(err)+
    "). Tap “Check approval status” to try again.");
@@ -1321,37 +1256,9 @@ function enterWithUser(user){
  enteringPromise.then(function(){enteringPromise=null;enteringFor=null},
   function(){enteringPromise=null;enteringFor=null});
  return enteringPromise}
-function loadAdminProfiles(rerender){
- if(!sb||!isAdminUser())return Promise.resolve();
- adminState.loading=true;adminState.error="";
- if(rerender&&ui.view==="admin")render();
- return sb.from("profiles").select("id,email,status,role,created_at")
-  .order("created_at",{ascending:true}).then(function(res){
-   adminState.loading=false;
-   if(res.error){adminState.error="Could not load user accounts: "+friendlyAuthError(res.error)}
-   else adminState.profiles=res.data||[];
-   updateAdminBadge();
-   if(ui.view==="admin")render();
-  }).catch(function(err){
-   adminState.loading=false;
-   adminState.error="Could not load user accounts: "+friendlyAuthError(err);
-   if(ui.view==="admin")render()})}
-function setUserStatus(id,status,btn){
- var profile=(adminState.profiles||[]).filter(function(p){return p.id===id})[0];
- if(btn)btn.disabled=true;
- sb.from("profiles").update({status:status}).eq("id",id).then(function(res){
-  if(res.error){if(btn)btn.disabled=false;
-   toast("Could not update: "+friendlyAuthError(res.error));return}
-  if(profile)profile.status=status;
-  toast((profile?profile.email:"User")+" → "+status+" ✓");
-  updateAdminBadge();render();
-  loadAdminProfiles(false);
- }).catch(function(err){if(btn)btn.disabled=false;
-  toast("Could not update: "+friendlyAuthError(err))})}
 function logout(){
  var done=function(){
   currentUser=null;currentProfile=null;
-  adminState={profiles:null,loading:false,error:""};
   ui.view="overview";render();
   $("#sidebar").classList.remove("open");$("#scrim").classList.remove("open");
   closeSheet();showAuth("login");toast("Logged out")};
@@ -1475,10 +1382,7 @@ function setupAuth(){
 
 /* ============ init ============ */
 $("#nav").innerHTML=NAV.map(function(n){
- return '<button data-view="'+n[0]+'"'+(n[0]==="admin"?' style="display:none"':"")+">"+
-  icon(n[0])+"<span>"+n[1]+"</span>"+
-  (n[0]==="admin"?'<span class="nav-badge" id="adminBadge" aria-label="Pending approvals"></span>':"")+
-  "</button>"}).join("");
+ return '<button data-view="'+n[0]+'">'+icon(n[0])+"<span>"+n[1]+"</span></button>"}).join("");
 $$("#nav button").forEach(function(b){b.onclick=function(){goto(b.dataset.view)}});
 $$("#currencySeg button").forEach(function(b){b.onclick=function(){
  state.settings.currency=b.dataset.cur;render()}});
