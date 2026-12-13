@@ -67,7 +67,7 @@ if(p.status!=="blocked"&&!self)btns+='<button class="btn danger sm" data-set="bl
 if(p.status==="blocked")btns+='<button class="btn ghost sm" data-set="approved:'+p.id+'">Unblock</button>';
 return '<div class="row"><div class="who"><strong>'+esc(p.email||"—")+"</strong> "+
 (self?'<span class="pill">You · Admin</span>':"")+" "+pill(p.status)+
-'<div class="meta">Role: '+esc(p.role||"user")+" · Plan: <b>"+esc(p.plan||"Free")+"</b>"+(p.plan_expires_at?" · Expires "+esc(String(p.plan_expires_at).slice(0,10)):"")+ · "+esc(p.country||"BD")+" / "+esc(p.currency||"BDT")+" · Joined "+esc(String(p.created_at||"").slice(0,10))+"</div></div>"+
+'<div class="meta">Role: '+esc(p.role||"user")+" · Plan: <b>"+esc(p.plan||"Free")+"</b>"+(p.plan_expires_at?" · Expires "+esc(String(p.plan_expires_at).slice(0,10)):"")+" · "+esc(p.country||"BD")+" / "+esc(p.currency||"BDT")+" · Joined "+esc(String(p.created_at||"").slice(0,10))+"</div></div>"+
 '<div class="actions"><select data-plan="'+p.id+'">'+PLANS.map(function(pl){return '<option'+((p.plan||"Free")===pl?" selected":"")+'>'+pl+"</option>"}).join("")+"</select>"+btns+"</div></div>"}).join("");
 Array.prototype.forEach.call(document.querySelectorAll("[data-set]"),function(b){
 b.onclick=async function(){
