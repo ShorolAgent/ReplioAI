@@ -10,6 +10,7 @@
 h1{margin:0;font-size:28px}h1 span{background:linear-gradient(90deg,#60a5fa,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{color:#9aa7c7;margin-top:2px}.card{background:rgba(17,22,45,.78);border:1px solid rgba(148,163,255,.18);border-radius:20px;padding:22px;margin-top:22px;backdrop-filter:blur(10px)}
 label{display:block;font-size:13px;color:#9aa7c7;margin:14px 0 6px}
+select{padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,255,.25);background:#0b1026;color:#fff;font-size:14px}
 input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid rgba(148,163,255,.25);background:#0b1026;color:#fff;font-size:15px}
 .btn{border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;background:linear-gradient(90deg,#3b82f6,#8b5cf6);color:#fff;font-size:15px}
 .btn.ghost{background:rgba(148,163,255,.12);color:#dbe4ff}.btn.sm{padding:8px 13px;font-size:13px;border-radius:10px}
@@ -34,7 +35,7 @@ a{color:#7dd3fc}.counts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 <label>Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com">
 <label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Your password">
 <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="loginBtn">Log in</button>
-<a href="/" style="align-self:center">← Main dashboard</a></div>
+<a href="/" style="align-self:center">← Main dashboard</a><a href="/password.html" style="align-self:center">Forgot / set password</a></div>
 <div id="loginMsg"></div>
 </div>
 
@@ -43,7 +44,7 @@ a{color:#7dd3fc}.counts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" id="refreshBtn">↻ Refresh</button>
 <a class="btn ghost sm" href="/" style="text-decoration:none">Main dashboard</a>
 <button class="btn ghost sm" id="logoutBtn">Log out</button></div></div>
-<div class="counts" id="counts"></div>
+<div class="counts" id="counts"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><input id="search" placeholder="Search email…" style="flex:1 1 220px;width:auto"><select id="filter"><option value="all">All users</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="blocked">Blocked</option></select></div>
 <div id="panelMsg"></div>
 <div id="list" style="margin-top:8px"></div>
 </div>
@@ -53,7 +54,7 @@ var SUPABASE_URL="https://vpfwityyyafiylalnnus.supabase.co";
 var SUPABASE_KEY="sb_publishable_9UZP0-dX7t7GU_38JU-v5g_SJ1TTclr";
 var ADMIN_EMAIL="shorol870@gmail.com";
 var sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-var me=null,myProfile=null;
+var me=null,myProfile=null,allRows=[];var PLANS=["Free","Pro","Premium","Unlimited"];
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function msg(id,text,ok){$(id).innerHTML=text?'<div class="'+(ok?"okmsg":"notice")+'">'+esc(text)+"</div>":""}
@@ -75,11 +76,14 @@ async function loadUsers(){
  $("list").innerHTML='<div class="sub" style="padding:16px 0">Loading accounts…</div>';msg("panelMsg","");
  var r=await sb.from("profiles").select("*").order("created_at",{ascending:true});
  if(r.error){msg("panelMsg","Could not load users: "+r.error.message);$("list").innerHTML="";return}
- var rows=r.data||[];
- var c={total:rows.length,pending:0,approved:0,rejected:0,blocked:0};
- rows.forEach(function(p){if(c[p.status]!=null)c[p.status]++});
+ allRows=r.data||[];renderUsers();}
+function renderUsers(){
+ var q=($("search").value||"").toLowerCase(),f=$("filter").value;
+ var rows=allRows.filter(function(p){return (f==="all"||p.status===f)&&(!q||String(p.email||"").toLowerCase().indexOf(q)>-1)});
+ var c={total:allRows.length,pending:0,approved:0,rejected:0,blocked:0};
+ allRows.forEach(function(p){if(c[p.status]!=null)c[p.status]++});
  $("counts").innerHTML='<div class="count"><b>'+c.total+'</b> total</div><div class="count"><b>'+c.pending+'</b> pending</div><div class="count"><b>'+c.approved+'</b> approved</div><div class="count"><b>'+c.rejected+'</b> rejected</div><div class="count"><b>'+c.blocked+'</b> blocked</div>';
- if(!rows.length){$("list").innerHTML='<div class="sub" style="padding:16px 0">No registered users yet.</div>';return}
+ if(!rows.length){$("list").innerHTML='<div class="sub" style="padding:16px 0">No users match.</div>';return}
  $("list").innerHTML=rows.map(function(p){
   var self=p.id===me.id,btns="";
   if(p.status!=="approved")btns+='<button class="btn sm" data-set="approved:'+p.id+'">Approve</button>';
@@ -88,14 +92,23 @@ async function loadUsers(){
   if(p.status==="blocked")btns+='<button class="btn ghost sm" data-set="approved:'+p.id+'">Unblock</button>';
   return '<div class="row"><div class="who"><strong>'+esc(p.email||"—")+"</strong> "+
    (self?'<span class="pill">You · Admin</span>':"")+" "+pill(p.status)+
-   '<div class="meta">Role: '+esc(p.role||"user")+" · Joined "+esc(String(p.created_at||"").slice(0,10))+"</div></div>"+
-   '<div class="actions">'+btns+"</div></div>"}).join("");
+    '<div class="meta">Role: '+esc(p.role||"user")+" · Plan: <b>"+esc(p.plan||"Free")+"</b>"+(p.plan_expires_at?" · Expires "+esc(String(p.plan_expires_at).slice(0,10)):"")+" · Joined "+esc(String(p.created_at||"").slice(0,10))+"</div></div>"+
+    '<div class="actions"><select data-plan="'+p.id+'">'+PLANS.map(function(pl){return '<option'+((p.plan||"Free")===pl?" selected":"")+'>'+pl+"</option>"}).join("")+"</select>"+btns+"</div></div>"}).join("");
  Array.prototype.forEach.call(document.querySelectorAll("[data-set]"),function(b){
   b.onclick=async function(){
    var parts=b.dataset.set.split(":");b.disabled=true;b.textContent="Please wait…";
    var r=await sb.from("profiles").update({status:parts[0]}).eq("id",parts[1]);
    if(r.error){msg("panelMsg","Update failed: "+r.error.message);b.disabled=false;return}
    msg("panelMsg","User "+parts[0]+".",true);loadUsers();
+  }});
+ Array.prototype.forEach.call(document.querySelectorAll("[data-plan]"),function(sel){
+  sel.onchange=async function(){
+   sel.disabled=true;
+   var exp=sel.value==="Free"?null:new Date(Date.now()+30*864e5).toISOString();
+   var r=await sb.from("profiles").update({plan:sel.value,plan_expires_at:exp}).eq("id",sel.dataset.plan);
+   sel.disabled=false;
+   if(r.error){msg("panelMsg","Plan update failed: "+r.error.message);return}
+   msg("panelMsg","Plan set to "+sel.value+(exp?" for 30 days.":"."),true);loadUsers();
   }});
 }
 $("loginBtn").onclick=async function(){
@@ -109,6 +122,8 @@ $("loginBtn").onclick=async function(){
 };
 $("password").addEventListener("keydown",function(e){if(e.key==="Enter")$("loginBtn").click()});
 $("refreshBtn").onclick=loadUsers;
+$("search").addEventListener("input",renderUsers);
+$("filter").addEventListener("change",renderUsers);
 $("logoutBtn").onclick=async function(){await sb.auth.signOut();location.reload()};
 checkSession();
 </script></body></html>
