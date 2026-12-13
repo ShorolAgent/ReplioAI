@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ReplioAI Admin Panel</title><link rel="icon" type="image/jpeg" href="/logo.jpg?v=4"><link rel="apple-touch-icon" href="/logo.jpg?v=4"><meta property="og:image" content="https://replio-ai.vercel.app/logo.jpg">
+<title>ReplioAI Admin Panel</title><link rel="icon" type="image/jpeg" href="/logo.jpg?v=4"><link rel="apple-touch-icon" href="/logo.jpg?v=4">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <style> *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f6f6f4;color:#111;min-height:100vh}.wrap{max-width:880px;margin:0 auto;padding:28px 18px 60px}.logo{display:flex;gap:14px;align-items:center}.mark{width:52px;height:52px;border-radius:14px;background:#111;display:grid;place-items:center;font-size:26px;font-weight:800}h1{margin:0;font-size:28px}h1 span{color:#00a86b}.sub{color:#5c6066;margin-top:2px}.card{background:#fff;border:1px solid #e4e4de;border-radius:20px;padding:22px;margin-top:22px;backdrop-filter:blur(10px)}label{display:block;font-size:13px;color:#5c6066;margin:14px 0 6px}select{padding:10px 12px;border-radius:10px;border:1px solid #d9d9d2;background:#fff;color:#111;font-size:14px}input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #d9d9d2;background:#fff;color:#111;font-size:15px}.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;background:#111;color:#fff;font-size:15px}.btn.ghost{background:#f0f0ec;color:#111}.btn.sm{padding:8px 13px;font-size:13px;border-radius:10px}.btn.danger{background:rgba(244,63,94,.18);color:#b42318}.btn:disabled{opacity:.55;cursor:wait}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px 0;border-bottom:1px solid #e4e4de}.row:last-child{border-bottom:0}.who{flex:1 1 230px;min-width:0}.who strong{word-break:break-all}.meta{color:#5c6066;font-size:13px;margin-top:3px}.actions{display:flex;gap:8px;flex-wrap:wrap}.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#f0f0ec;color:#c7d2fe}.pill.ok{background:rgba(34,197,94,.16);color:#86efac}.pill.wait{background:rgba(245,158,11,.16);color:#fcd34d}.pill.bad{background:rgba(244,63,94,.16);color:#b42318}.notice{background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);color:#fecdd3;border-radius:12px;padding:13px 15px;margin-top:16px}.okmsg{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);color:#bbf7d0;border-radius:12px;padding:13px 15px;margin-top:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}a{color:#7dd3fc}.counts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.count{background:#f0f0ec;border-radius:12px;padding:10px 14px;font-size:13px;color:#c7d2fe}.count b{color:#fff;font-size:17px}.hidden{display:none}</style></head><body><div class="wrap">
 <div class="logo"><img src="/logo.jpg?v=4" alt="ReplioAI logo" style="width:52px;height:52px;border-radius:14px;object-fit:cover"><div><h1>Replio<span>AI</span> Admin</h1><div class="sub">User approval panel — separate from the main dashboard</div></div></div>
@@ -90,10 +90,28 @@ $("loginBtn").onclick=async function(){
 var email=$("email").value.trim(),password=$("password").value;
 if(!email||!password){msg("loginMsg","Enter email and password.");return}
 this.disabled=true;this.textContent="Please wait…";msg("loginMsg","");
-var r=await sb.auth.signInWithPassword({email:email,password:password});
+try{
+var r=await Promise.race([sb.auth.signInWithPassword({email:email,password:password}),
+new Promise(function(_,rej){setTimeout(function(){rej(new Error("timeout"))},8000)})]);
+if(r.error)throw r.error;
+me=r.data.user;
+}catch(e){
+if(e&&e.message&&e.message!=="timeout"&&e.message!=="Failed to fetch"){
+this.disabled=false;this.textContent="Log in";msg("loginMsg",e.message);return}
+try{
+var resp=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",
+headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},
+body:JSON.stringify({email:email,password:password})});
+var d=await resp.json();
+if(!resp.ok)throw new Error(d.error_description||d.msg||"Login failed");
+await sb.auth.setSession({access_token:d.access_token,refresh_token:d.refresh_token});
+me=d.user;
+}catch(e2){
 this.disabled=false;this.textContent="Log in";
-if(r.error){msg("loginMsg",r.error.message);return}
-me=r.data.user;enter();
+msg("loginMsg","Login failed: "+(e2.message||e2)+" — page refresh kore abar try koro.");return}
+}
+this.disabled=false;this.textContent="Log in";
+enter();
 };
 $("password").addEventListener("keydown",function(e){if(e.key==="Enter")$("loginBtn").click()});
 $("refreshBtn").onclick=loadUsers;
